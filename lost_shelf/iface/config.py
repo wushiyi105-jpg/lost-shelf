@@ -2,6 +2,7 @@
 
 PRODUCT = {
   "name": "Lost Shelf",
+  "scope": "local",
   "slug": "lost-shelf",
   "pkg": "lost_shelf",
   "cn": "失物柜",
