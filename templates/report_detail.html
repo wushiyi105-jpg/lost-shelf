@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ detail.report.id }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <a class="backlink" href="/app/reports">← 失物报告</a>
+  <section class="hero small">
+    <span class="rule">报告 {{ detail.report.id }} · 版本 r{{ detail.report.revision }}</span>
+    <h1>{{ detail.report.reporter_name }} 在找 {{ detail.report.category }} · {{ detail.report.color }}。</h1>
+    <p class="deck">{{ detail.report.place }} · {{ detail.report.window_start|short_dt }} — {{ detail.report.window_end|short_dt }}。公开候选 {{ detail.candidates|length }} 个，私有核验后才能交割。</p>
+    {% if detail.report.public_note %}<p class="fine">公开补充：{{ detail.report.public_note }}</p>{% endif %}
+    <div class="cta-row"><a class="btn" href="/app/reports/{{ detail.report.id }}/matches">打开匹配与私有核验</a><form method="post" action="/app/reports/{{ detail.report.id }}/refresh" style="display:inline"><button class="btn ghost" type="submit">重新找公开候选</button></form></div>
+  </section>
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="panel-head"><div><h2>公开候选</h2><p>只有类别和颜色都吻合的才会进入这里；私有结果在匹配页处理。</p></div><span class="status-pill {% if detail.report.status == 'ready' %}warn{% elif detail.report.status == 'closed' %}closed{% else %}live{% endif %}">{{ detail.status_label }}</span></div>
+      <div class="table-wrap">
+        <table><thead><tr><th>候选</th><th>物品</th><th>柜格</th><th>共有公开项</th><th>私有结果</th><th>状态</th><th></th></tr></thead><tbody>
+        {% for row in detail.candidates %}
+          <tr><td>{{ row.id }}</td><td>{{ row.item.category if row.item else '—' }} {{ row.item.color if row.item else '' }}</td><td>{{ row.item.slot_id if row.item else '—' }}</td><td>{{ (row.public_summary.shared or [])|join('、') }}</td><td>{{ row.private_label }}</td><td>{{ row.status_label }}</td><td><a href="/app/reports/{{ detail.report.id }}/matches">核对</a></td></tr>
+        {% else %}<tr><td colspan="7" class="empty">还没有公开候选。可以重新找一次，或检查类别和颜色。</td></tr>{% endfor %}
+        </tbody></table>
+      </div>
+    </section>
+    <aside class="panel">
+      <div class="private-box"><span class="eyebrow">报告人私有特征 / 仅工作人员</span><p>{{ detail.report.private_feature }}</p><small>不要把它复制到公开货架、导出 CSV 或 AI 输入框。</small></div>
+      <div class="section-head" style="margin-top:18px"><h2 style="font-size:18px">报告记录</h2></div>
+      <ul class="timeline">{% for event in detail.activity %}<li><b>{{ event.detail or event.event }}</b><span>{{ event.actor }} · {{ event.created_at|short_dt }}</span></li>{% else %}<li><b>暂无操作记录</b><span>核对候选后会出现在这里。</span></li>{% endfor %}</ul>
+    </aside>
+  </div>
+</main>
+{% endblock %}

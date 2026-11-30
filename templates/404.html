@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}404 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <section class="hero small"><span class="rule">404 / 找不到</span><h1>这个柜格或页面不存在。</h1><p class="deck">{{ message or '可能是记录被删除、链接写错，或者从旧页面点进了不存在的对象。' }}</p></section>
+  <div class="actionline"><a class="btn" href="/app">回到柜面</a><a class="btn ghost" href="/app/items">物品目录</a><a class="btn ghost" href="/shelf">公开货架</a></div>
+</main>
+{% endblock %}

@@ -1,65 +1,35 @@
 {% extends "base.html" %}
 {% block title %}AI 助手 · {{ p.name }}{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">AI 助手 · 只填字段，不代替提交</p>
-  <h1>让 AI 先整理，再核对提交。</h1>
-  <p class="lede">模型只从你给的原文里提字段；每条都标“待确认”，保存仍走原来的校验。没有配置模型时不会用本地规则假装 AI。</p>
-</section>
-
-<section class="grid two">
-  <article class="card">
-    <div class="cardhead"><h2>模型状态</h2><a class="textlink" href="/app/settings/ai">模型设置</a></div>
-    {% if ai.configured %}
-      <p class="status ok">已配置 · {{ ai.model }}{% if ai.verified %} · 已验证{% else %} · 待验证{% endif %}</p>
-      <p class="muted">Key：{{ ai.key_mask }}；保存不触发请求。</p>
-    {% else %}
-      <p class="status warn">尚未保存完整的 Base URL、模型名和 Key</p>
-      <p class="muted">先到模型设置保存并测试连接；也可以手动填写。</p>
-    {% endif %}
-    {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-  </article>
-
-  <article class="card">
-    <div class="cardhead"><h2>粘贴原文</h2><button class="btn ghost" type="button" id="fill-ai-sample">填入样例</button></div>
-    <form method="post" action="/app/assistant">
-      <label>原文
-        <textarea name="text" rows="9" placeholder="把订单、清单、备注或邮件原文粘在这里">{{ text }}</textarea>
-      </label>
-      <input type="hidden" name="sample" value="" id="ai-sample-value">
-      <div class="actionline">
-        <button class="btn" type="submit">提取字段</button>
-        <button class="btn ghost" type="button" id="fill-ai-blank">手动填写</button>
-      </div>
-    </form>
-  </article>
-</section>
-
-{% if proposal %}
-<section class="card">
-  <div class="cardhead"><h2>候选字段</h2><span class="pill warn">{{ proposal.summary }}</span></div>
-  <p class="muted">全部候选都需你核对；可直接回填后修改。模型不会自动保存。</p>
-  <div class="tablewrap"><table>
-    <thead><tr><th>字段</th><th>候选值</th><th>状态</th><th>来源</th></tr></thead>
-    <tbody>
-    {% for item in proposal.field_proposals %}
-      <tr><td>{{ item.label }}<br><span class="muted">{{ item.field }}</span></td><td><pre class="inline">{{ item.value }}</pre></td><td><span class="pill warn">{{ item.status }}</span></td><td>{{ item.source }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-  {% if proposal.missing %}<div class="notice warn"><b>待确认</b><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
-  <div class="actionline">
-    <a class="btn" href="/app?draft={{ draft_id }}">回填到表单核对</a>
-    <a class="btn ghost" href="/app">手动填写</a>
+<main class="shell narrow">
+  <section class="hero small">
+    <span class="rule">AI 助手 / 公开字段草稿</span>
+    <h1>让模型把描述拆成公开字段，私有特征留给你。</h1>
+    <p class="deck">模型只提出类别、颜色、地点和时间窗候选；不会接收或生成私有特征，保存仍走失物报告表单。</p>
+  </section>
+  {% if not ai.configured %}<div class="notice">当前未配置模型。你仍然可以手填失物报告；配置入口在 <a href="/app/settings/ai">模型设置</a>。</div>{% endif %}
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="panel-head"><div><h2>描述一段失物信息</h2><p>只输入可以公开给柜台的描述，不要输入私有特征。</p></div></div>
+      <form method="post" action="/app/assistant">
+        <label class="field"><span>失主原话</span><textarea name="text" rows="7" placeholder="例如：11 月 28 日下午五点多，我在一楼前台落下一把黑色折叠伞，短柄。">{{ text }}</textarea></label>
+        <div class="actionline"><button class="btn" type="submit">提取公开字段</button><a class="btn ghost" href="/app/reports/new">直接手填</a></div>
+      </form>
+      {% if proposal %}
+      <div class="notice">已生成 {{ proposal.field_proposals|length }} 个待核对公开字段。模型没有处理私有特征。</div>
+      <div class="table-wrap"><table><thead><tr><th>字段</th><th>候选值</th><th>状态</th></tr></thead><tbody>{% for item in proposal.field_proposals %}<tr><td>{{ item.label }}</td><td>{{ item.value }}</td><td>{{ item.status }}</td></tr>{% endfor %}</tbody></table></div>
+      <div class="actionline"><a class="btn" href="/app/reports/new?draft={{ draft_id }}">带入失物报告表单</a></div>
+      {% endif %}
+    </section>
+    <aside class="panel">
+      <div class="panel-head"><div><h2>边界</h2></div></div>
+      <div class="kv"><b>可写字段</b><span>{{ p.ai_fields|join('、') }}</span></div>
+      <div class="kv"><b>不会处理</b><span>私有特征、交割结论、领取人身份</span></div>
+      <div class="kv"><b>模型状态</b><span>{% if ai.configured %}已配置 · {% if ai.verified %}已验证{% else %}未验证{% endif %}{% else %}未配置{% endif %}</span></div>
+      <div class="kv"><b>Key</b><span>{{ ai.key_mask }}</span></div>
+      <a class="btn ghost" href="/app/settings/ai" style="margin-top:14px">管理模型设置</a>
+    </aside>
   </div>
-</section>
-{% endif %}
-<script>
-const AI_SAMPLE = {{ p.sample | tojson }};
-document.getElementById('fill-ai-sample')?.addEventListener('click', () => {
-  const text = Object.entries(AI_SAMPLE).map(([k, v]) => `${k}: ${v}`).join('\n\n');
-  document.querySelector('textarea[name="text"]').value = text;
-});
-document.getElementById('fill-ai-blank')?.addEventListener('click', () => { location.href = '/app'; });
-</script>
+</main>
 {% endblock %}

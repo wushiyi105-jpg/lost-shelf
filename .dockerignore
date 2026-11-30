@@ -1,0 +1,16 @@
+.git
+.gitignore
+.venv
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+data
+assets
+docs
+examples
+tests
+tmp-*.db
+*.pyc
+__pycache__

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ p.name }} · {{ p.kicker }}{% endblock %}
+{% block title %}{{ p.name }} · {{ p.cn }}{% endblock %}
 {% block body %}
 <main class="landing">
   <section class="hero">
@@ -7,17 +7,31 @@
     <h1>{{ p.headline }}</h1>
     <p class="deck">{{ p.deck }}</p>
     <div class="steps">{% for step in p.steps %}<span><b>0{{ loop.index }}</b>{{ step }}</span>{% endfor %}</div>
-    <div class="cta-row"><a class="btn" href="/app">{{ p.action }}</a><a class="btn ghost" href="/app">打开工作台</a></div>
+    <div class="cta-row">
+      <a class="btn" href="/app">{{ p.action }}</a>
+      <a class="btn ghost" href="/shelf">只看公开货架</a>
+    </div>
+    <p class="fine">公开货架只显示类别、颜色、地点和柜号；私有特征、报告人联系方式和工作人员核验记录留在柜台页。</p>
   </section>
-  <section class="proof">
-    <span class="eyebrow">真实样例的结果</span>
-    <h2>{{ sample.title }}</h2>
-    <p>{{ sample.summary }}</p>
-    <div class="metrics">{% for m in sample.metrics %}<div class="metric {{ m.tone }}"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
-    {% for section in sample.sections[:1] %}
-      <div class="mini-table"><table><thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-    {% endfor %}
-    <p class="fine">这是本地种子数据的实际输出，不是效果图。</p>
-  </section>
+  <aside class="proof">
+    <span class="eyebrow">今天的真实柜面</span>
+    <h2>{{ data.counts.active }} 件在柜，{{ data.counts.reserved }} 件待交割</h2>
+    <p class="fine">{{ data.counts.reports_open }} 份失物报告待核验，{{ data.counts.pending_candidates }} 个公开候选还没核私有特征。</p>
+    <div class="metric-grid">
+      <div class="metric"><span>在柜</span><b>{{ data.counts.active }}</b><small>个柜格有物</small></div>
+      <div class="metric"><span>待交割</span><b>{{ data.counts.reserved }}</b><small>已核验一致</small></div>
+      <div class="metric"><span>待核报告</span><b>{{ data.counts.reports_open }}</b><small>需要工作人员</small></div>
+      <div class="metric"><span>已交割</span><b>{{ data.counts.returned }}</b><small>历史可回访</small></div>
+    </div>
+    <div class="locker-grid">
+      {% for item in sample %}
+      <a class="locker" href="/shelf">
+        <div class="locker-code">{{ item.slot_id }}<em>{{ item.zone }}</em></div>
+        <div class="locker-body"><span class="item-category">{{ item.category }}</span><span class="item-note">{{ item.public_note }}</span><span class="item-time">{{ item.found_at|short_dt }}</span></div>
+      </a>
+      {% endfor %}
+    </div>
+    <p class="fine">这些卡片来自种子柜面；私有特征没有出现在这张公开预览里。</p>
+  </aside>
 </main>
 {% endblock %}

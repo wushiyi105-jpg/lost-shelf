@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}交割记录 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <section class="hero small">
+    <span class="rule">交割记录 / HANDOVERS</span>
+    <h1>每一次领取，都留一张能回访的单。</h1>
+    <p class="deck">交割单号、物品柜格、领取人和经办人都在这里。已交割物品不会重新进入可认领候选。</p>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>{{ claims|length }} 笔交割</h2><p>按交割时间倒序。</p></div><a class="btn ghost small" href="/app/exports">导出目录</a></div>
+    <div class="table-wrap">
+      <table><thead><tr><th>交割单</th><th>物品</th><th>领取人</th><th>经办人</th><th>时间</th><th>操作</th></tr></thead><tbody>
+      {% for claim in claims %}
+        <tr><td><b>{{ claim.receipt_no }}</b><br><span class="fine">{{ claim.id }}</span></td><td>{{ claim.item.category if claim.item else claim.item_id }} · {{ claim.item.slot_id if claim.item else '' }}</td><td>{{ claim.handover_to }}</td><td>{{ claim.handover_by }}</td><td>{{ claim.handover_at|short_dt }}</td><td><a href="/app/claims/{{ claim.id }}">打开交割单</a></td></tr>
+      {% else %}<tr><td colspan="6" class="empty">还没有交割记录。</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </section>
+</main>
+{% endblock %}

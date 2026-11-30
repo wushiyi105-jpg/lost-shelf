@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}待认领柜格 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <section class="hero small">
+    <span class="rule">柜面 / {{ p.cn }}</span>
+    <h1>今天的柜面上，先处理哪一件？</h1>
+    <p class="deck">左侧按柜格看物品，右侧按失物报告看候选。公开特征先筛，私有特征只在匹配页由工作人员核验。</p>
+  </section>
+
+  <div class="metric-grid">
+    <div class="metric"><span>在柜物品</span><b>{{ data.counts.active }}</b><small>{{ data.counts.slots }} 个柜格</small></div>
+    <div class="metric"><span>待交割</span><b>{{ data.counts.reserved }}</b><small>私有特征已一致</small></div>
+    <div class="metric"><span>待核验报告</span><b>{{ data.counts.reports_open }}</b><small>需要工作人员</small></div>
+    <div class="metric"><span>已交割</span><b>{{ data.counts.returned }}</b><small>可回访交割单</small></div>
+  </div>
+
+  <div class="dashboard">
+    <div>
+      <div class="section-head"><h2>待认领柜格</h2><p>按货架编号排列；空柜也会留位。</p></div>
+      <div class="locker-grid">
+        {% for slot in data.slots %}
+          {% if slot.item %}
+          <a class="locker" href="/app/items/{{ slot.item.id }}">
+            <div class="locker-code">{{ slot.id }}<span class="status-pill {% if slot.item.status == 'reserved' %}warn{% else %}live{% endif %}">{{ slot.item.status|status_label }}</span></div>
+            <div class="locker-body">
+              <span class="item-category">{{ slot.item.category }} · {{ slot.item.color }}</span>
+              <span class="item-note">{{ slot.item.public_note }}</span>
+              <span class="item-time">{{ slot.item.found_at|short_dt }} · {{ slot.item.found_place }}</span>
+            </div>
+          </a>
+          {% else %}
+          <div class="locker empty">
+            <div class="locker-code">{{ slot.id }}<em>空柜</em></div>
+            <div class="locker-body"><span class="item-category">可放新拾物</span><a class="fine" href="/app/items/new?slot={{ slot.id }}">登记到这里</a></div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <aside class="panel">
+      <div class="panel-head"><div><h2>柜台动作</h2><p>先登记，再核对，最后交割。</p></div></div>
+      <div class="side-actions">
+        <a class="btn" href="/app/items/new">登记拾到物品</a>
+        <a class="btn dark" href="/app/reports/new">核对一份失物报告</a>
+        <a class="btn ghost" href="/app/exports">生成可复核目录</a>
+      </div>
+
+      <div class="section-head" style="margin-top:24px"><h2 style="font-size:18px">待核验报告</h2><a class="fine" href="/app/reports">全部</a></div>
+      <div class="action-list">
+        {% for report in data.action_reports %}
+        <a class="action-row" href="/app/reports/{{ report.id }}/matches">
+          <b>{{ report.reporter_name }} · {{ report.category }}/{{ report.color }}</b>
+          <span>{{ report.place }} · {{ report.window_start|short_dt }} — {{ report.window_end|short_dt }}</span>
+          <em>{{ report.status_label }} · {{ report.candidates|length }} 个公开候选 · {{ report.pending }} 个待核</em>
+        </a>
+        {% else %}
+        <p class="empty">还没有失物报告。先登记一份，系统会按公开字段找候选。</p>
+        {% endfor %}
+      </div>
+
+      <div class="section-head" style="margin-top:24px"><h2 style="font-size:18px">最近交割</h2><a class="fine" href="/app/claims">全部</a></div>
+      <div class="recent-list">
+        {% for claim in data.claims %}
+        <a class="recent-row" href="/app/claims/{{ claim.id }}"><b>{{ claim.receipt_no }} · {{ claim.handover_to }}</b><span>{{ claim.item_id }} · {{ claim.handover_at|short_dt }}</span></a>
+        {% else %}
+        <p class="empty">还没有交割记录。</p>
+        {% endfor %}
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

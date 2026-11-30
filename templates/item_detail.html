@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ item.id }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <a class="backlink" href="/app/items">← 物品目录</a>
+  <section class="item-top">
+    <div class="item-thumb">{% if item.photo_path %}<img src="/app/items/{{ item.id }}/photo" alt="{{ item.category }} 的物品照片">{% else %}{{ item.category[:1] }}{% endif %}</div>
+    <div>
+      <span class="eyebrow">{{ item.slot_id }} · {{ item.zone }}</span>
+      <h1>{{ item.category }} · {{ item.color }}</h1>
+      <p>{{ item.public_note or '暂无公开描述' }}<br>{{ item.found_at|short_dt }} · {{ item.found_place }}</p>
+    </div>
+    <div style="margin-left:auto"><span class="status-pill {% if item.status == 'returned' %}closed{% elif item.status == 'reserved' %}warn{% else %}live{% endif %}">{{ item.status|status_label }}</span></div>
+  </section>
+
+  <div class="detail-grid">
+    <div>
+      <section class="panel">
+        <div class="panel-head"><div><h2>公开信息</h2><p>会出现在公开货架和柜台列表。</p></div></div>
+        <div class="kv"><b>物品编号</b><span>{{ item.id }}</span></div>
+        <div class="kv"><b>柜格</b><span>{{ item.slot_id }} · {{ item.zone }}</span></div>
+        <div class="kv"><b>类别 / 颜色</b><span>{{ item.category }} / {{ item.color }}</span></div>
+        <div class="kv"><b>公开描述</b><span>{{ item.public_note or '—' }}</span></div>
+        <div class="kv"><b>拾到时间</b><span>{{ item.found_at }}</span></div>
+        <div class="kv"><b>拾到地点</b><span>{{ item.found_place }}</span></div>
+        <div class="kv"><b>登记人</b><span>{{ item.finder_name or '—' }}</span></div>
+        <div class="kv"><b>当前版本</b><span>r{{ item.revision }}</span></div>
+      </section>
+      <section class="panel" style="margin-top:16px">
+        <div class="panel-head"><div><h2>私有核验线索</h2><p>只给工作人员看，用于确认“这一件”而不是“同款那件”。</p></div></div>
+        <div class="private-box"><span class="eyebrow">仅工作人员可见</span><p>{{ item.private_feature }}</p><small>这张信息不会出现在 /shelf 公开货架，也不会进入 AI 草稿的公开字段。</small></div>
+      </section>
+    </div>
+    <aside class="panel">
+      <div class="panel-head"><div><h2>操作</h2><p>修改后会保留版本和审计记录。</p></div></div>
+      <div class="side-actions"><a class="btn" href="/app/items/{{ item.id }}/edit">修正物品信息</a><a class="btn ghost" href="/app/reports/new">为类似物品登记失物报告</a><a class="btn ghost" href="/app/items">回到目录</a></div>
+      <div class="section-head" style="margin-top:24px"><h2 style="font-size:18px">工作人员记录</h2></div>
+      <ul class="timeline">
+        {% for event in item.activity %}
+        <li><b>{{ event.detail or event.event }}</b><span>{{ event.actor }} · {{ event.created_at|short_dt }}</span></li>
+        {% else %}<li><b>暂无记录</b><span>登记后操作会出现在这里。</span></li>{% endfor %}
+      </ul>
+    </aside>
+  </div>
+</main>
+{% endblock %}

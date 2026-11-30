@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ status_code }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <section class="hero small"><span class="rule">操作未完成 / {{ status_code }}</span><h1>这件事没有写进去。</h1><p class="deck">{{ message }}</p></section>
+  <div class="actionline"><a class="btn" href="{{ back_url }}">回到上一页</a><a class="btn ghost" href="/app">回到柜面</a></div>
+</main>
+{% endblock %}

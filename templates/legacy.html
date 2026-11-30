@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}旧版入口 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <section class="hero small"><span class="rule">兼容入口 / LEGACY</span><h1>旧版两张 CSV 的核对器还留着。</h1><p class="deck">新工作台不依赖这张表；旧调用仍可粘贴拾物和认领清单，生成旧格式结果。新流程请从「待认领柜格」开始。</p></section>
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <form class="panel" method="post" action="/app/run">
+    {% for field in p.fields[:0] %}{% endfor %}
+    <label class="field"><span>拾物（id,item,color,place,time,feature,status）</span><textarea name="found" rows="10">{{ values.get('found','') }}</textarea></label>
+    <label class="field"><span>认领（claim,item,color,place,window,secret）</span><textarea name="claims" rows="5">{{ values.get('claims','') }}</textarea></label>
+    <div class="actionline"><button class="btn" type="submit">运行旧版核对</button><a class="btn ghost" href="/app">进入新工作台</a></div>
+  </form>
+  <section class="panel" style="margin-top:16px"><div class="panel-head"><div><h2>最近旧版记录</h2></div></div><div class="record-list">{% for r in records %}<a class="record-row" href="/legacy/records/{{ r.id }}"><b>{{ r.summary }}</b><span>{{ r.created_at[:16].replace('T',' ') }}</span></a>{% else %}<p class="empty">还没有旧版记录。</p>{% endfor %}</div></section>
+</main>
+{% endblock %}

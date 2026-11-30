@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}匹配与私有核验 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <a class="backlink" href="/app/reports/{{ report.id }}">← 报告 {{ report.id }}</a>
+  <section class="hero small">
+    <span class="rule">匹配与私有核验 / MATCH DESK</span>
+    <h1>先看公开特征，只有工作人员能核私有那一处。</h1>
+    <p class="deck">{{ report.reporter_name }} · {{ report.category }} / {{ report.color }} · {{ report.place }} · {{ report.window_start|short_dt }} — {{ report.window_end|short_dt }}。左边是报告，右边每张卡是一件候选。</p>
+    <div class="pill-row"><span class="status-pill live">{{ detail.candidates|length }} 个公开候选</span><span class="status-pill warn">{{ detail.candidates|selectattr('status','equalto','open')|list|length }} 个待核私有</span><span class="status-pill {% if report.status == 'ready' %}warn{% else %}closed{% endif %}">{{ report.status|status_label }}</span></div>
+  </section>
+  {% if request.query_params.get('added') %}<div class="notice">已补充 {{ request.query_params.get('added') }} 个公开候选。</div>{% endif %}
+  {% if request.query_params.get('error') %}<div class="alert">{{ request.query_params.get('error') }}</div>{% endif %}
+
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-head"><div><h2>报告里的私有核验项</h2><p>只在柜台页展示；失主需要能说出这一处。</p></div></div>
+    <div class="private-box"><span class="eyebrow">仅工作人员可见</span><p>{{ report.private_feature }}</p><small>公开货架、失物目录和导出 CSV 都不会包含这项。</small></div>
+  </div>
+
+  <div class="match-grid">
+    {% for row in rows %}
+    {% set item = row.item %}
+    <article class="match-card {% if row.status == 'verified' %}verified{% elif row.status == 'rejected' %}rejected{% endif %}">
+      <div class="panel-head" style="margin-bottom:5px">
+        <div><span class="eyebrow">{{ row.id }} · {{ item.slot_id if item else '—' }}</span><h3>{{ item.category if item else '—' }} · {{ item.color if item else '' }}</h3><p>{{ item.public_note if item else '' }}</p></div>
+        <span class="status-pill {% if row.status == 'verified' %}live{% elif row.status == 'rejected' or row.status == 'closed' %}closed{% else %}warn{% endif %}">{{ row.status_label }}</span>
+      </div>
+      <p>{{ item.found_at|short_dt if item else '' }} · {{ item.found_place if item else '' }} · {{ item.zone if item else '' }}</p>
+      <div class="shared-list">{% for label in row.shared_labels %}<span>公开 · {{ label }}</span>{% endfor %}{% if not row.shared_labels %}<span>公开项不足</span>{% endif %}</div>
+      <div class="private-box" style="margin:10px 0 0">
+        <span class="eyebrow">私有特征对照 / 仅工作人员</span>
+        <p>报告：{{ report.private_feature }}</p>
+        <p>物品：{{ item.private_feature if item else '—' }}</p>
+        <small>判断依据要写进备注，交割单会保留这句话。</small>
+      </div>
+      {% if row.block_reason and row.status != 'verified' %}<div class="notice" style="margin:10px 0 0">{{ row.block_reason }}</div>{% endif %}
+      {% if row.status == 'open' and report.status != 'closed' %}
+      <form class="match-actions" method="post" action="/app/candidates/{{ row.id }}/verify">
+        <input type="hidden" name="base_revision" value="{{ row.revision }}">
+        <label class="field" style="margin:0 0 8px"><span>核验备注</span><input name="note" placeholder="例如：橙色小猫贴纸位置一致"></label>
+        <div class="inline-form">
+          <button class="btn small" type="submit" name="result" value="match">一致，预占物品</button>
+          <button class="btn ghost small" type="submit" name="result" value="mismatch">不符，排除候选</button>
+        </div>
+      </form>
+      {% elif row.status == 'verified' and row.private_result == 'match' %}
+      <div class="match-actions"><a class="btn" href="/app/candidates/{{ row.id }}/handover">记录交割</a><p class="fine" style="margin:7px 0 0">核验人：{{ row.verified_by }} · {{ row.verified_at|short_dt }}</p></div>
+      {% elif row.status == 'rejected' %}
+      <p class="fine" style="margin-top:10px">已排除：{{ row.note or '私有特征不符' }}</p>
+      {% else %}
+      <p class="fine" style="margin-top:10px">候选已结束：{{ row.note or row.status_label }}</p>
+      {% endif %}
+    </article>
+    {% else %}
+    <div class="panel"><p class="empty">还没有公开候选。检查类别和颜色，或重新生成候选。</p></div>
+    {% endfor %}
+  </div>
+  <div class="actionline"><form method="post" action="/app/reports/{{ report.id }}/refresh"><button class="btn ghost" type="submit">重新找公开候选</button></form><a class="btn ghost" href="/app/reports/{{ report.id }}">回到报告</a></div>
+</main>
+{% endblock %}

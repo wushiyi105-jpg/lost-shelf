@@ -1,7 +1,8 @@
+import re
+
 from fastapi.testclient import TestClient
 
 from lost_shelf.iface import web
-from lost_shelf.iface.config import PRODUCT
 from lost_shelf.iface.settings_store import SettingsStore
 from lost_shelf.ports.model_client import ModelError
 
@@ -38,8 +39,10 @@ def test_settings_save_encrypts_key_without_calling_model(tmp_path, monkeypatch)
         raise AssertionError("保存配置不应请求模型")
 
     monkeypatch.setattr(web, "build_model_client", should_not_call)
-    client = TestClient(web.app)
-    response = client.post("/app/settings/ai", follow_redirects=False, data={"base_url": "https://example.com/v1", "model": "fake-model", "api_key": "sk-test-1234"})
+    client = TestClient(web.app, follow_redirects=False)
+    response = client.post("/app/settings/ai", data={
+        "base_url": "https://example.com/v1", "model": "fake-model", "api_key": "sk-test-1234",
+    })
     assert response.status_code == 303
     raw = (tmp_path / "settings.json").read_text("utf-8")
     assert "sk-test-1234" not in raw
@@ -58,10 +61,10 @@ def test_model_failure_keeps_text_and_writes_no_draft(tmp_path, monkeypatch):
     assert response.status_code == 200
     assert text in response.text
     assert "模型请求超过 20 秒" in response.text
-    assert "回填到表单" not in response.text
+    assert "带入失物报告表单" not in response.text
 
 
-def test_unconfigured_assistant_does_not_use_local_rules(tmp_path, monkeypatch):
+def test_unconfigured_assistant_does_not_pretend_to_use_ai(tmp_path, monkeypatch):
     store = _store(tmp_path)
     monkeypatch.setattr(web, "settings_store", store)
     client = TestClient(web.app)
@@ -70,21 +73,47 @@ def test_unconfigured_assistant_does_not_use_local_rules(tmp_path, monkeypatch):
     assert response.status_code == 200
     assert "尚未保存完整的 Base URL" in response.text
     assert text in response.text
+    assert "带入失物报告表单" not in response.text
 
 
-def test_draft_applies_to_form_and_can_be_saved(tmp_path, monkeypatch):
+def test_draft_applies_to_report_form_and_can_be_saved(tmp_path, monkeypatch):
     store = _store(tmp_path)
     store.save_ai("https://example.com/v1", "fake-model", "sk-test-1234")
     monkeypatch.setattr(web, "settings_store", store)
-    monkeypatch.setattr(web, "build_model_client", lambda config: FakeModel(PRODUCT["sample"]))
-    client = TestClient(web.app)
-    response = client.post("/app/assistant", data={"text": "样例原文"})
+    monkeypatch.setattr(web, "build_model_client", lambda config: FakeModel({
+        "category": "雨伞", "color": "黑色", "place": "一楼前台",
+        "window_start": "2026-11-28T17:00:00+08:00",
+        "window_end": "2026-11-28T18:00:00+08:00",
+        "public_note": "黑色折叠伞，短柄",
+    }))
+    client = TestClient(web.app, follow_redirects=False)
+    response = client.post("/app/assistant", data={"text": "11 月 28 日下午五点多，一楼前台落下一把黑色折叠伞"})
     assert response.status_code == 200
     assert "待确认" in response.text
-    match = __import__("re").search(r"/app\?draft=([0-9a-f]+)", response.text)
+    match = re.search(r"/app/reports/new\?draft=([A-Za-z0-9_-]+)", response.text)
     assert match, response.text
-    filled = client.get(f"/app?draft={match.group(1)}")
+    filled = client.get(f"/app/reports/new?draft={match.group(1)}")
     assert filled.status_code == 200
-    assert str(PRODUCT["sample"][PRODUCT["fields"][0]["name"]]) in filled.text
-    saved = client.post("/app/run", data=PRODUCT["sample"], follow_redirects=False)
+    assert "黑色折叠伞，短柄" in filled.text
+
+    saved = client.post("/app/reports", data={
+        "reporter_name": "林岚", "reporter_contact": "138****0201",
+        "category": "雨伞", "color": "黑色", "place": "一楼前台",
+        "window_start": "2026-11-28T17:00:00+08:00",
+        "window_end": "2026-11-28T18:00:00+08:00",
+        "private_feature": "橙色小猫贴纸",
+    })
     assert saved.status_code == 303
+
+
+def test_test_connection_marks_failure_without_leaking_key(tmp_path, monkeypatch):
+    store = _store(tmp_path)
+    store.save_ai("https://example.com/v1", "fake-model", "sk-test-1234")
+    monkeypatch.setattr(web, "settings_store", store)
+    monkeypatch.setattr(web, "build_model_client", lambda config: FailingModel())
+    client = TestClient(web.app)
+    response = client.post("/app/settings/ai/test")
+    assert response.status_code == 200
+    assert "Key 无效或没有权限" in response.text
+    assert "sk-test-1234" not in response.text
+    assert store.ai_view()["verified"] is False

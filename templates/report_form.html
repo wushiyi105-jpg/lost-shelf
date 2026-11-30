@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}登记失物报告 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <a class="backlink" href="/app/reports">← 失物报告</a>
+  <section class="hero small">
+    <span class="rule">新报告 / LOSS REPORT</span>
+    <h1>把公开描述和私有特征分开写。</h1>
+    <p class="deck">公开描述用于找候选；私有特征只在匹配页给工作人员核对，不进入公开货架，也不交给 AI 抽取。</p>
+  </section>
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  {% if proposal %}
+  <div class="notice">AI 草稿已带入 {{ proposal.field_proposals|length }} 个公开字段；请核对后再保存，私有特征仍需你手填。</div>
+  {% endif %}
+  <form class="panel" method="post" action="/app/reports">
+    <div class="form-grid">
+      <label class="field"><span>失主称呼</span><input name="reporter_name" required value="{{ values.get('reporter_name','') }}" placeholder="林岚"></label>
+      <label class="field"><span>联系方式（可选）</span><input name="reporter_contact" value="{{ values.get('reporter_contact','') }}" placeholder="138****0201"></label>
+      <label class="field"><span>类别</span><input name="category" required value="{{ values.get('category','') }}" placeholder="雨伞"></label>
+      <label class="field"><span>颜色</span><input name="color" required value="{{ values.get('color','') }}" placeholder="黑色"></label>
+      <label class="field"><span>可能丢失地点</span><input name="place" required value="{{ values.get('place','') }}" placeholder="一楼前台"></label>
+      <label class="field wide"><span>公开补充（可选）</span><input name="public_note" value="{{ values.get('public_note','') }}" placeholder="黑色折叠伞，短柄"><span class="hint">这段会用于和拾物公开描述对照，不要写贴纸、刻字、内衬名字。</span></label>
+      <label class="field"><span>时间窗开始</span><input name="window_start" required value="{{ values.get('window_start','') }}" placeholder="2026-11-28T17:00:00+08:00"></label>
+      <label class="field"><span>时间窗结束</span><input name="window_end" required value="{{ values.get('window_end','') }}" placeholder="2026-11-28T18:00:00+08:00"></label>
+      <label class="field wide"><span>私有特征（仅工作人员核对）</span><input name="private_feature" required value="{{ values.get('private_feature','') }}" placeholder="伞柄有橙色小猫贴纸"><span class="hint">只有真正的失主知道这一处；不要写在公开描述里。</span></label>
+    </div>
+    <div class="actionline"><button class="btn" type="submit">保存报告并找候选</button><a class="btn ghost" href="/app/assistant">让 AI 提取公开描述</a></div>
+  </form>
+</main>
+{% endblock %}

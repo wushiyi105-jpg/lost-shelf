@@ -1,24 +1,24 @@
 {% extends "base.html" %}
 {% block title %}设置 · {{ p.name }}{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">本机设置</p>
-  <h1>先确认称呼和单位。</h1>
-  <p class="lede">这些设置只保存在本机 data/settings.json；模型 Key 单独加密，不写进这个文件的可读字段。</p>
-</section>
-<section class="grid two">
-  <article class="card">
-    <h2>工作资料</h2>
-    <form method="post" action="/app/settings">
-      <label>显示名<input name="display_name" value="{{ settings.display_name }}"></label>
-      <label>默认单位<input name="unit" value="{{ settings.unit }}"></label>
-      <div class="actionline"><button class="btn" type="submit">保存</button></div>
-    </form>
-  </article>
-  <article class="card">
-    <div class="cardhead"><h2>模型连接</h2><a class="textlink" href="/app/settings/ai">打开模型设置</a></div>
-    <p class="muted">{% if ai.configured %}已配置 {{ ai.model }}{% if ai.verified %}，已验证{% endif %}。{% else %}尚未配置完整。{% endif %}</p>
-    <p class="muted">Key 以 Fernet 密文保存，页面只显示末四位。</p>
-  </article>
-</section>
+<main class="shell narrow">
+  <section class="hero small"><span class="rule">本机设置</span><h1>称呼、单位和模型配置。</h1><p class="deck">设置只保存在本机 data/settings.json；模型 Key 单独加密，不在页面回显。</p></section>
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="panel-head"><div><h2>工作资料</h2></div></div>
+      <form method="post" action="/app/settings">
+        <label class="field"><span>显示名</span><input name="display_name" value="{{ settings.display_name }}"></label>
+        <label class="field"><span>默认单位</span><input name="unit" value="{{ settings.unit }}"></label>
+        <div class="actionline"><button class="btn" type="submit">保存设置</button></div>
+      </form>
+    </section>
+    <aside class="panel">
+      <div class="panel-head"><div><h2>模型连接</h2></div></div>
+      <div class="kv"><b>状态</b><span>{% if ai.configured %}已配置{% if ai.verified %}，已验证{% endif %}{% else %}未配置完整{% endif %}</span></div>
+      <div class="kv"><b>Key</b><span>{{ ai.key_mask }}</span></div>
+      <a class="btn ghost" href="/app/settings/ai" style="margin-top:14px">打开模型设置</a>
+      <p class="fine" style="margin-top:14px">密码以 Fernet 密文本机保存；保存不触发第三方请求。</p>
+    </aside>
+  </div>
+</main>
 {% endblock %}

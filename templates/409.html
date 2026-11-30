@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}409 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <section class="hero small"><span class="rule">409 / 旧页面</span><h1>这条记录已经被另一次操作改过。</h1><p class="deck">{{ message }}</p></section>
+  <div class="notice">为避免覆盖，刚才的提交没有写入。刷新后再看当前版本，再决定是否重做。</div>
+  <div class="actionline"><a class="btn" href="{{ back_url }}">重新打开当前记录</a><a class="btn ghost" href="/app">回到柜面</a></div>
+</main>
+{% endblock %}

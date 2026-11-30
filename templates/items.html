@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}物品目录 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <section class="hero small">
+    <span class="rule">物品目录 / FOUND ITEMS</span>
+    <h1>所有拾物，按柜格和状态排。</h1>
+    <p class="deck">目录只显示公开字段；点进物品页才会看到私有特征和工作人员操作。</p>
+  </section>
+  <form class="filters panel" method="get" action="/app/items">
+    <label class="field"><span>搜索</span><input name="q" value="{{ q }}" placeholder="编号 / 类别 / 地点"></label>
+    <label class="field"><span>区域</span><select name="zone"><option value="">全部区域</option>{% for z in zones %}<option value="{{ z }}" {% if zone == z %}selected{% endif %}>{{ z }}</option>{% endfor %}</select></label>
+    <label class="field"><span>状态</span><select name="status"><option value="">全部状态</option><option value="stored" {% if status == 'stored' %}selected{% endif %}>在柜</option><option value="reserved" {% if status == 'reserved' %}selected{% endif %}>待交割</option><option value="returned" {% if status == 'returned' %}selected{% endif %}>已交割</option></select></label>
+    <button class="btn small" type="submit">筛选</button>
+    <a class="btn ghost small" href="/app/items/new">登记拾物</a>
+  </form>
+  <section class="panel">
+    <div class="panel-head"><div><h2>{{ items|length }} 件物品</h2><p>公开描述和柜号用于柜台查找；私有特征不在此列表展开。</p></div><a class="fine" href="/app">回到柜面</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>柜格</th><th>物品</th><th>公开描述</th><th>拾到</th><th>地点</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for item in items %}
+          <tr>
+            <td><b>{{ item.slot_id }}</b><br><span class="fine">{{ item.zone }}</span></td>
+            <td>{{ item.category }} · {{ item.color }}</td>
+            <td>{{ item.public_note or '—' }}</td>
+            <td>{{ item.found_at|short_dt }}</td>
+            <td>{{ item.found_place }}</td>
+            <td><span class="status-pill {% if item.status == 'returned' %}closed{% elif item.status == 'reserved' %}warn{% else %}live{% endif %}">{{ item.status|status_label }}</span></td>
+            <td><a href="/app/items/{{ item.id }}">打开</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty">没有符合条件的物品。</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}

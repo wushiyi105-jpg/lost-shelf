@@ -1,0 +1,19 @@
+{
+  "as_of": "2026-12-01T09:00:00+08:00",
+  "counts": {
+    "candidates": 8,
+    "claims": 1,
+    "items": 8,
+    "reports": 6,
+    "status": "ok",
+    "version": "0.1.2"
+  },
+  "product": "lost-shelf",
+  "source_hashes": {
+    "handovers.csv": "04af568e185844c6a633a5b609427fdf07e628163af46ab9dc28f1e5526d562d",
+    "matches.csv": "beb63b73d5066411dd0c19def8e24305b38a3f0dc13adaf1e669f186b112a131",
+    "receipts/CL-2026-001.md": "c253138f9967a3bd392bce83760c88b761e62d414cad0465cce50e05b0896e27",
+    "unclaimed.csv": "b698fb3c3bfec9d616622bc62f3a0eeeee54b2233679eca1c951ea3a2acbf714"
+  },
+  "version": "0.1.2"
+}

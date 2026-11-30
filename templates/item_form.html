@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}编辑物品{% else %}登记拾物{% endif %} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <a class="backlink" href="{% if item %}/app/items/{{ item.id }}{% else %}/app{% endif %}">← 返回</a>
+  <section class="hero small">
+    <span class="rule">{% if item %}物品 {{ item.id }} / 版本 {{ item.revision }}{% else %}新拾物 / 柜台登记{% endif %}</span>
+    <h1>{% if item %}修正这件物品的公开信息和私有核验线索。{% else %}先记下柜号，再写只有失主知道的特征。{% endif %}</h1>
+    <p class="deck">公开描述会出现在货架上；私有特征只在工作人员页面和核验页出现，不会进入公开列表。</p>
+  </section>
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <form class="panel" method="post" action="{% if item %}/app/items/{{ item.id }}{% else %}/app/items{% endif %}" enctype="multipart/form-data">
+    {% if item %}<input type="hidden" name="base_revision" value="{{ item.revision }}">{% endif %}
+    <div class="form-grid">
+      <label class="field"><span>柜格</span><select name="slot_id" required><option value="">选择柜格</option>{% for slot in slots %}<option value="{{ slot.id }}" {% if values.get('slot_id') == slot.id %}selected{% endif %}>{{ slot.label }}</option>{% endfor %}</select></label>
+      <label class="field"><span>拾到时间</span><input name="found_at" required value="{{ values.get('found_at','') }}" placeholder="2026-12-01T10:30:00+08:00"><span class="hint">带时区，例如 +08:00。</span></label>
+      <label class="field"><span>类别</span><input name="category" required value="{{ values.get('category','') }}" placeholder="雨伞 / 保温杯 / 耳机"></label>
+      <label class="field"><span>颜色</span><input name="color" required value="{{ values.get('color','') }}" placeholder="黑色 / 白色"></label>
+      <label class="field"><span>拾到地点</span><input name="found_place" required value="{{ values.get('found_place','') }}" placeholder="一楼前台"></label>
+      <label class="field"><span>登记人</span><input name="finder_name" value="{{ values.get('finder_name','') }}" placeholder="前台工作人员"></label>
+      <label class="field wide"><span>公开描述</span><input name="public_note" value="{{ values.get('public_note','') }}" placeholder="黑色折叠伞，短柄"><span class="hint">只写远远看见就能确认的特征；不要写贴纸、刻字、内衬名字。</span></label>
+      <label class="field wide"><span>私有特征（仅工作人员可见）</span><input name="private_feature" required value="{{ values.get('private_feature','') }}" placeholder="伞柄有橙色小猫贴纸"><span class="hint">这是交割核验项；会出现在匹配页，不会出现在 /shelf 公开货架。</span></label>
+      <label class="field wide"><span>物品照片（可选）</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><span class="hint">JPEG / PNG / WebP，≤3 MB；照片只在柜台页显示。</span></label>
+    </div>
+    <div class="actionline"><button class="btn" type="submit">{% if item %}保存修正{% else %}登记并分配柜号{% endif %}</button><a class="btn ghost" href="{% if item %}/app/items/{{ item.id }}{% else %}/app{% endif %}">取消</a></div>
+  </form>
+</main>
+{% endblock %}

@@ -1,48 +1,225 @@
 name: test
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_LINK_MODE: copy
+
 jobs:
-  test:
+  quality:
+    name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
+
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - name: pytest with JUnit
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Pytest with coverage and JUnit
         run: |
           set -o pipefail
-          uv run pytest -q --junitxml=pytest.xml 2>&1 | tee pytest.log
-      - name: Test counts
+          uv run pytest -q --cov=lost_shelf --cov-report=term-missing --cov-fail-under=70 --junitxml=pytest.xml 2>&1 | tee pytest.log
+
+      - name: JUnit summary
         if: always()
         run: |
           python - <<'PY'
           import os
           import xml.etree.ElementTree as ET
-          root = ET.parse('pytest.xml').getroot()
-          suites = [root] if root.tag == 'testsuite' else root.findall('testsuite')
-          tests = sum(int(s.get('tests', 0)) for s in suites)
-          failures = sum(int(s.get('failures', 0)) for s in suites)
-          errors = sum(int(s.get('errors', 0)) for s in suites)
-          skipped = sum(int(s.get('skipped', 0)) for s in suites)
+          from pathlib import Path
+
+          path = Path("pytest.xml")
+          if not path.exists():
+              print("pytest.xml missing")
+              raise SystemExit(0)
+          root = ET.parse(path).getroot()
+          suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+          tests = sum(int(s.get("tests", 0)) for s in suites)
+          failures = sum(int(s.get("failures", 0)) for s in suites)
+          errors = sum(int(s.get("errors", 0)) for s in suites)
+          skipped = sum(int(s.get("skipped", 0)) for s in suites)
           passed = tests - failures - errors - skipped
-          line = f'collected={tests} passed={passed} failed={failures} errors={errors} skipped={skipped}'
+          line = f"collected={tests} passed={passed} failed={failures} errors={errors} skipped={skipped}"
           print(line)
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as out:
-              out.write(f'### lost-shelf pytest\n\ncommit `{os.environ["GITHUB_SHA"]}`\n\n`{line}`\n\n')
-              out.write('```xml\n')
-              out.write(open('pytest.xml', encoding='utf-8').read())
-              out.write('\n```\n')
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write(f"### lost-shelf / Python {os.environ.get('MATRIX_PYTHON', '')}\n\n")
+              out.write(f"commit `{os.environ['GITHUB_SHA']}`\n\n`{line}`\n\n")
+              out.write("```xml\n")
+              out.write(path.read_text(encoding="utf-8"))
+              out.write("\n```\n")
           PY
-      - name: JUnit log
+        env:
+          MATRIX_PYTHON: ${{ matrix.python-version }}
+
+      - name: Migration on empty database
+        run: |
+          rm -rf data
+          mkdir -p data
+          uv run alembic upgrade head
+          uv run python -m lost_shelf doctor
+          uv run python -m lost_shelf seed
+          uv run python -m lost_shelf summary
+
+      - name: Export determinism and archive
+        run: |
+          uv run python -m lost_shelf export --out-dir ci-export
+          uv run python - <<'PY'
+          import hashlib
+          import json
+          import zipfile
+          from pathlib import Path
+
+          base = Path("ci-export")
+          check = json.loads((base / "check.json").read_text(encoding="utf-8"))
+          assert check["version"] == "0.1.2", check
+          assert (base / "unclaimed.csv").exists()
+          assert (base / "matches.csv").exists()
+          assert (base / "handovers.csv").exists()
+          assert (base / "receipts" / "CL-2026-001.md").exists()
+          packs = sorted(base.glob("lost-shelf-pack.zip"))
+          assert len(packs) == 1, packs
+          with zipfile.ZipFile(packs[0]) as archive:
+              names = archive.namelist()
+              assert "unclaimed.csv" in names, names
+              assert "check.json" in names, names
+              assert "receipts/CL-2026-001.md" in names, names
+          print("export ok:", [p.name for p in sorted(base.iterdir())])
+          print("packet sha256:", hashlib.sha256(packs[0].read_bytes()).hexdigest())
+          PY
+
+      - name: Upload test and export evidence
         if: always()
-        run: cat pytest.xml
-      - uses: actions/upload-artifact@v4
-        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: pytest-report
+          name: evidence-py${{ matrix.python-version }}
           path: |
             pytest.xml
             pytest.log
-      - run: uv run alembic upgrade head
+            ci-export/
+          if-no-files-found: warn
+
+  docker:
+    name: Docker / health
+    runs-on: ubuntu-latest
+    needs: quality
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: lost-shelf:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run container and check health
+        run: |
+          docker run -d --rm --name lost-shelf-ci -p 8000:8000 lost-shelf:ci
+          for i in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:8000/health > health.json; then
+              break
+            fi
+            sleep 1
+          done
+          cat health.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path("health.json").read_text())
+          assert data["status"] == "ok", data
+          assert data["version"] == "0.1.2", data
+          assert data["items"] == 8, data
+          assert data["reports"] == 6, data
+          assert data["candidates"] == 8, data
+          assert data["claims"] == 1, data
+          print("health ok", data)
+          PY
+          docker logs lost-shelf-ci | tail -n 30
+
+      - name: Stop smoke container
+        if: always()
+        run: docker rm -f lost-shelf-ci || true
+
+      - name: Log in to GHCR
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest
+
+      - name: Push tagged image
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+
+  release:
+    name: Release assets
+    runs-on: ubuntu-latest
+    needs: [quality, docker]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build evidence archive
+        run: |
+          mkdir -p release
+          zip -r release/lost-shelf-${GITHUB_REF_NAME}.zip \
+            README.md README.en.md CHANGELOG.md LICENSE Dockerfile \
+            docs examples assets/shots assets/demo.gif
+          sha256sum release/*.zip > release/lost-shelf-${GITHUB_REF_NAME}.sha256
+          cat release/*.sha256
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          body_path: CHANGELOG.md
+          files: |
+            release/lost-shelf-${{ github.ref_name }}.zip
+            release/lost-shelf-${{ github.ref_name }}.sha256

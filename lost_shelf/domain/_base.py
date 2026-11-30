@@ -10,6 +10,14 @@ class DomainError(ValueError):
     """用户可纠正的业务错误。"""
 
 
+class NotFound(DomainError):
+    """对象不存在。"""
+
+
+class RevisionConflict(DomainError):
+    """旧页面提交；当前对象已经被修改。"""
+
+
 def rows(text: str, required: tuple[str, ...], label: str) -> list[dict[str, str]]:
     text = text.strip()
     if not text:

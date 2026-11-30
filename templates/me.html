@@ -2,7 +2,18 @@
 {% block title %}个人主页 · {{ p.name }}{% endblock %}
 {% block body %}
 <main class="shell narrow">
-  <section class="hero small"><span class="rule">个人主页</span><h1>{{ settings.display_name }}</h1><p class="deck">本机身份。只有自己能打开这份记录与设置。</p></section>
-  <section class="pad"><label class="kv"><b>身份</b><span>{{ settings.display_name }}</span></label><label class="kv"><b>默认单位</b><span>{{ settings.unit }}</span></label><a class="btn ghost" href="/app/settings">编辑设置</a></section>
+  <section class="hero small"><span class="rule">个人主页</span><h1>{{ settings.display_name }}</h1><p class="deck">本机身份。这页只显示本机设置，不展示其他工作人员或失主资料。</p></section>
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="kv"><b>身份</b><span>{{ settings.display_name }}</span></div>
+      <div class="kv"><b>默认单位</b><span>{{ settings.unit }}</span></div>
+      <div class="kv"><b>数据位置</b><span>data/{{ p.slug }}.db</span></div>
+      <a class="btn ghost" href="/app/settings" style="margin-top:14px">编辑设置</a>
+    </section>
+    <aside class="panel">
+      <div class="panel-head"><div><h2>回访入口</h2></div></div>
+      <div class="side-actions"><a class="btn ghost" href="/app">待认领柜格</a><a class="btn ghost" href="/app/reports">我的失物报告</a><a class="btn ghost" href="/app/claims">交割记录</a></div>
+    </aside>
+  </div>
 </main>
 {% endblock %}

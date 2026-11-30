@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ rec.result.title }} · 旧版记录{% endblock %}
+{% block body %}
+<main class="shell">
+  <a class="backlink" href="/legacy">← 旧版入口</a>
+  <section class="hero small"><span class="rule">旧版记录 · {{ rec.created_at[:16].replace('T',' ') }}</span><h1>{{ rec.result.title }}</h1><p class="deck">{{ rec.result.summary }}</p></section>
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="metric-grid">{% for m in rec.result.metrics %}<div class="metric"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
+      {% for section in rec.result.sections %}
+      <section class="sect"><div class="panel-head"><h2 style="font-size:19px">{{ section.heading }}</h2></div>
+        {% if section.type == 'table' %}<div class="table-wrap"><table><thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+        {% elif section.type == 'list' %}<ul class="timeline">{% for item in section['items'] %}<li><b>{{ item }}</b></li>{% endfor %}</ul>
+        {% else %}<p>{{ section.text }}</p>{% endif %}
+      </section>
+      {% endfor %}
+    </section>
+    <aside class="panel"><div class="side-actions"><a class="btn" href="/legacy/records/{{ rec.id }}.csv">导出 CSV</a><a class="btn ghost" href="/legacy/records/{{ rec.id }}.md">导出 Markdown</a></div><details style="margin-top:16px"><summary>查看原始输入</summary>{% for k,v in rec.fields.items() %}<div class="kv"><b>{{ k }}</b><span>{{ v }}</span></div>{% endfor %}</details></aside>
+  </div>
+</main>
+{% endblock %}

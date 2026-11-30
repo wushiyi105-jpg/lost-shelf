@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}记录交割 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <a class="backlink" href="/app/reports/{{ report.id }}/matches">← 回到匹配页</a>
+  <section class="hero small">
+    <span class="rule">交割 / HANDOVER</span>
+    <h1>只把已核验一致的物品交出去。</h1>
+    <p class="deck">{{ candidate.id }} · {{ item.id }} · {{ item.slot_id }}。提交后会生成交割单号，并把物品标为已交割。</p>
+  </section>
+  {% if block_reason %}<div class="alert">{{ block_reason }}</div>{% endif %}
+  {% if error %}<div class="alert">{{ error }}</div>{% endif %}
+  <div class="detail-grid">
+    <section class="panel handover-card">
+      <div class="panel-head"><div><h2>交割单填写</h2><p>经办人和领取人都要留可追溯的记录。</p></div></div>
+      <div class="private-box"><span class="eyebrow">本次核验依据</span><p>{{ item.private_feature }}</p><small>报告：{{ report.private_feature }} · 核验人 {{ candidate.verified_by or '—' }}</small></div>
+      {% if not block_reason %}
+      <form method="post" action="/app/candidates/{{ candidate.id }}/handover">
+        <input type="hidden" name="base_revision" value="{{ candidate.revision }}">
+        <div class="form-grid">
+          <label class="field"><span>领取人</span><input name="handover_to" required value="{{ report.reporter_name }}" placeholder="领取人姓名"></label>
+          <label class="field"><span>经办人</span><input name="handover_by" required value="前台工作人员" placeholder="工作人员"></label>
+          <label class="field wide"><span>交割备注</span><input name="note" placeholder="例如：核对贴纸后交还，领取人确认"></label>
+        </div>
+        <div class="actionline"><button class="btn" type="submit">确认交割并生成单据</button><a class="btn ghost" href="/app/reports/{{ report.id }}/matches">先不交割</a></div>
+      </form>
+      {% else %}
+      <a class="btn ghost" href="/app/reports/{{ report.id }}/matches">回到匹配页</a>
+      {% endif %}
+    </section>
+    <aside class="panel">
+      <div class="panel-head"><div><h2>物品摘要</h2></div></div>
+      <div class="kv"><b>物品</b><span>{{ item.category }} · {{ item.color }} · {{ item.public_note }}</span></div>
+      <div class="kv"><b>拾到</b><span>{{ item.found_at|short_dt }} · {{ item.found_place }}</span></div>
+      <div class="kv"><b>报告</b><span>{{ report.id }} · {{ report.reporter_name }}</span></div>
+      <div class="kv"><b>状态</b><span>{{ item.status|status_label }}</span></div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

@@ -1,13 +1,28 @@
 {% extends "base.html" %}
 {% block title %}帮助 · {{ p.name }}{% endblock %}
 {% block body %}
-<main class="shell narrow">
-  <section class="hero small"><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1></section>
-  <section class="pad prose">
-    <h3>三步</h3><ol><li>在工作台点「填入样例」，先看一遍结果。</li><li>换成自己的真实单据；错误会指出哪一列、哪一行。</li><li>打开记录页导出 CSV 或 Markdown，带走差异单。</li></ol>
-    <h3>数据在哪</h3><p>默认在 <code>data/{{ p.repo }}.db</code>；可用环境变量改路径。导出的文件由记录页生成，不额外复制隐私字段。</p>
-    <h3>模型没接入</h3><p>AI 助手会退回本地规则建议；所有结果都能在手工表单里改完再保存。模型 Key 由使用者自己配置。</p>
-    <h3>支持</h3><p>在 GitHub 仓开 Issue，附上记录 ID 和复现输入；不要贴 Key 或隐私原文。</p>
+<main class="shell narrow prose">
+  <section class="hero small"><span class="rule">帮助 / 数据与恢复</span><h1>怎么开始，失败了怎么找回。</h1><p class="deck">这是一套本地单机工作台；公开货架和柜台页使用同一份数据库，但展示字段不同。</p></section>
+  <section class="panel">
+    <h2>四步</h2>
+    <ol>
+      <li>先到「待认领柜格」看今天在柜的物品；空柜可以直接登记拾物。</li>
+      <li>登记拾物时，公开描述只写远看能确认的特征，私有特征留给柜台核验。</li>
+      <li>失主报告保存后，系统按类别和颜色筛公开候选；工作人员在匹配页核私有特征。</li>
+      <li>核验一致才可记录交割；交割后生成单号，物品和报告关闭，旧候选不能重复认领。</li>
+    </ol>
+    <h2>数据在哪</h2>
+    <p>默认数据库是 <code>data/{{ p.slug }}.db</code>；照片在 <code>data/photos/</code>，导出在 <code>data/exports/</code>。可用环境变量 <code>LOST_SHELF_DB</code>、<code>LOST_SHELF_PHOTOS</code> 改位置。</p>
+    <h2>公开货架不显示什么</h2>
+    <p><code>/shelf</code> 只展示物品编号、柜格、类别、颜色、公开描述、拾到时间地点和状态。私有特征、报告人联系方式、核验备注不会进入公开货架。</p>
+    <h2>模型没接入</h2>
+    <p>AI 助手只提出公开字段候选；未配置、鉴权失败、限流或超时都会保留原文，你可以回到失物报告表单手填。模型 Key 只保存在本机加密文件中。</p>
+    <h2>失败与恢复</h2>
+    <p>旧页面提交会收到 409，页面会提示重新打开；数据库写入失败不会生成交割单。测试数据可用 <code>python -m lost_shelf seed --reset</code> 重建。</p>
+    <h2>支持</h2>
+    <p>在 GitHub 仓开 Issue，附上记录 ID 和复现输入；不要贴 Key 或私有特征原文。</p>
+    <h2 id="project-author">作者与联系</h2>
+    <p>小米 · GitHub <a href="https://github.com/wushiyi105-jpg">@wushiyi105-jpg</a> · <a href="tel:+8617612850106">17612850106</a></p>
   </section>
 </main>
 {% endblock %}

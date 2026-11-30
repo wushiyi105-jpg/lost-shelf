@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}失物报告 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <section class="hero small">
+    <span class="rule">失物报告 / LOSS REPORTS</span>
+    <h1>先描述你看到的，再核验只有失主知道的那一处。</h1>
+    <p class="deck">报告里的私有特征只给工作人员；公开候选只按类别和颜色筛。</p>
+    <div class="cta-row"><a class="btn" href="/app/reports/new">登记失物报告</a><a class="btn ghost" href="/app">回到柜面</a></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><div><h2>{{ reports|length }} 份报告</h2><p>按建立时间倒序；可交割报告排在前面。</p></div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>报告</th><th>失主</th><th>公开描述</th><th>时间窗</th><th>候选</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>
+        {% for report in reports %}
+          <tr>
+            <td><b>{{ report.id }}</b><br><span class="fine">{{ report.created_at|short_dt }}</span></td>
+            <td>{{ report.reporter_name }}<br><span class="fine">{{ report.reporter_contact or '未留联系方式' }}</span></td>
+            <td>{{ report.category }} · {{ report.color }}<br><span class="fine">{{ report.place }}</span></td>
+            <td>{{ report.window_start|short_dt }}<br>— {{ report.window_end|short_dt }}</td>
+            <td>{{ report.candidate_count }} 个<br><span class="fine">{{ report.pending_count }} 待核</span></td>
+            <td><span class="status-pill {% if report.status == 'ready' %}warn{% elif report.status == 'closed' %}closed{% else %}live{% endif %}">{{ report.status_label }}</span></td>
+            <td><a href="/app/reports/{{ report.id }}/matches">核对候选</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="empty">还没有失物报告。</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+{% endblock %}

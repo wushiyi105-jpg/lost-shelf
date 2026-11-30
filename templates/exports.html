@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}导出 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <section class="hero small">
+    <span class="rule">可复核目录 / EXPORTS</span>
+    <h1>把公开柜面和交割单带走。</h1>
+    <p class="deck">未认领物品 CSV 只包含公开字段；候选 CSV 保留工作人员的私有核验结论，不包含私有特征原文。ZIP 内附 check.json 和每一笔交割单。</p>
+  </section>
+  <div class="metric-grid">
+    <div class="metric"><span>物品</span><b>{{ counts['items'] }}</b><small>含历史</small></div>
+    <div class="metric"><span>报告</span><b>{{ counts.reports }}</b><small>含已关闭</small></div>
+    <div class="metric"><span>候选</span><b>{{ counts.candidates }}</b><small>公开匹配</small></div>
+    <div class="metric"><span>交割</span><b>{{ counts.claims }}</b><small>可回访</small></div>
+  </div>
+  <div class="detail-grid">
+    <section class="panel">
+      <div class="panel-head"><div><h2>下载文件</h2><p>每次导出都会重新从数据库生成。</p></div></div>
+      <div class="side-actions">
+        <a class="btn" href="/app/exports/packet.zip">下载完整目录 ZIP</a>
+        <a class="btn ghost" href="/app/exports/unclaimed.csv">未认领物品 CSV</a>
+        <a class="btn ghost" href="/app/exports/matches.csv">候选与私有核验 CSV</a>
+        <a class="btn ghost" href="/app/exports/handovers.csv">交割记录 CSV</a>
+        <a class="btn ghost" href="/app/exports/check.json">check.json</a>
+      </div>
+      <p class="fine" style="margin-top:16px">ZIP SHA-256：<code>{{ result.packet_sha256 }}</code></p>
+    </section>
+    <aside class="panel">
+      <div class="panel-head"><div><h2>目录内容</h2></div></div>
+      <ul class="timeline">{% for file in result.files %}<li><b>{{ file }}</b><span>由当前柜面和交割记录生成</span></li>{% endfor %}</ul>
+      <p class="fine">check.json 保留源文件哈希和计数；不包含模型 Key、照片原文件或私有特征。</p>
+    </aside>
+  </div>
+</main>
+{% endblock %}

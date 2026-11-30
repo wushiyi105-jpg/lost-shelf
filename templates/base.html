@@ -3,19 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}{{ p.name }}{% endblock %}</title>
+<meta name="theme-color" content="{{ p.theme.bg }}">
+<title>{% block title %}{{ p.name }} · {{ p.cn }}{% endblock %}</title>
 <link rel="stylesheet" href="/static/app.css">
 <style>:root{--bg:{{ p.theme.bg }};--surface:{{ p.theme.surface }};--ink:{{ p.theme.ink }};--muted:{{ p.theme.muted }};--line:{{ p.theme.line }};--accent:{{ p.theme.accent }};--accent2:{{ p.theme.accent2 }};--radius:{{ p.theme.radius }};--body:{{ p.theme.font }};--display:{{ p.theme.serif }}}</style>
 </head>
-<body data-layout="{{ p.layout|default('split') }}">
+<body data-layout="{{ p.layout }}">
 <header class="top">
-  <a class="brand" href="/"><span class="mark">{{ p.name }}</span><span class="kick">{{ p.kicker }}</span></a>
-  <nav>
-    <a href="/app">工作台</a><a href="/app/records">记录</a><a href="/app/assistant">AI 助手</a><a href="/app/settings/ai">模型设置</a><a href="/help">帮助</a>
+  <a class="brand" href="/" aria-label="Lost Shelf 首页">
+    <span class="brand-mark" aria-hidden="true">LS</span>
+    <span class="brand-copy"><span class="mark">{{ p.name }}</span><span class="kick">{{ p.cn }} · 公开货架</span></span>
+  </a>
+  <nav aria-label="主导航">
+    <a href="/app">待认领柜格</a>
+    <a href="/shelf">公开货架</a>
+    <a href="/app/reports">失物报告</a>
+    <a href="/app/claims">交割记录</a>
+    <a href="/app/exports">导出</a>
+    <a href="/app/assistant">AI 助手</a>
+    <a href="/app/settings">设置</a>
   </nav>
 </header>
+<main class="site-main">
 {% block body %}{% endblock %}
-<footer class="foot"><span>{{ p.name }} · v0.1.1</span><span>本地单机 · 数据留在本机</span></footer>
+</main>
+<footer class="foot">
+  <span>{{ p.name }} · v{{ p.version }}</span>
+  <span>本地单机 · 公开货架不展示私有特征</span>
+  <a href="/help#project-author">作者 小米</a>
+</footer>
 {% block scripts %}{% endblock %}
 </body>
 </html>

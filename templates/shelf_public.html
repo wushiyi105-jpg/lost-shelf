@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}公开货架 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <section class="hero small">
+    <span class="rule">公开货架 / PUBLIC SHELF</span>
+    <h1>先看公开特征，再来柜台核验。</h1>
+    <p class="deck">这里只展示可公开的物品类别、颜色、拾到地点和柜号。私有特征、报告人联系方式不会出现在这张页面。</p>
+  </section>
+  <div class="metric-grid">
+    <div class="metric"><span>公开在柜</span><b>{{ counts.active }}</b><small>件物品</small></div>
+    <div class="metric"><span>公开柜格</span><b>{{ counts.slots }}</b><small>个编号</small></div>
+    <div class="metric"><span>待核报告</span><b>{{ counts.reports_open }}</b><small>需工作人员处理</small></div>
+  </div>
+  <section class="panel">
+    <div class="panel-head"><div><h2>可公开的失物</h2><p>相同外观的物品会并列出现；是否能交割仍要看私有特征核验。</p></div><a class="btn ghost small" href="/app/reports/new">我丢了东西</a></div>
+    <div class="locker-grid">
+      {% for item in items %}
+      <article class="locker">
+        <div class="locker-code">{{ item.slot_id }}<em>{{ item.zone }}</em></div>
+        <div class="locker-body">
+          <span class="item-category">{{ item.category }} · {{ item.color }}</span>
+          <span class="item-note">{{ item.public_note or '暂无公开描述' }}</span>
+          <span class="item-time">{{ item.found_at|short_dt }} · {{ item.found_place }}</span>
+        </div>
+      </article>
+      {% else %}
+      <p class="empty">当前没有可公开的在柜物品。</p>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}

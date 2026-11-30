@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ claim.receipt_no }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <a class="backlink" href="/app/claims">← 交割记录</a>
+  <article class="receipt">
+    <span class="eyebrow">LOST SHELF / HANDOVER RECEIPT</span>
+    <div class="receipt-no">{{ claim.receipt_no }}</div>
+    <h1>失物交割单</h1>
+    <p class="fine">本单据由本地工作台生成；页面和 Markdown 下载使用同一份交割记录。</p>
+    <div class="receipt-lines">
+      {% for line in claim.lines %}
+      {% set parts = line.split('：', 1) %}
+      <div class="kv"><b>{{ parts[0] }}</b><span>{{ parts[1] if parts|length > 1 else '' }}</span></div>
+      {% endfor %}
+    </div>
+    <div class="receipt-stamp">已核验 · 已交割</div>
+    <div class="actionline"><a class="btn" href="/app/claims/{{ claim.id }}/receipt.md">下载 Markdown 单据</a><a class="btn ghost" href="/app/claims">全部交割</a></div>
+  </article>
+</main>
+{% endblock %}
