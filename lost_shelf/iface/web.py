@@ -14,7 +14,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from lost_shelf.adapters import db as repo
 from lost_shelf.adapters.model_api import OpenAICompatibleClient
-from lost_shelf.app.assistant import generate_draft
+from lost_shelf.app.assistant import generate_draft, prepare_public_text
 from lost_shelf.app.service import (
     build_exports,
     claim_detail,
@@ -483,11 +483,33 @@ def export_packet():
     return FileResponse(Path(result["packet"]), media_type="application/zip", filename="lost-shelf-pack.zip")
 
 
+def _assistant_page(
+    request: Request,
+    *,
+    ai: dict[str, Any],
+    text: str = "",
+    private_feature: str = "",
+    contact: str = "",
+    preview: dict[str, Any] | None = None,
+    proposal: dict[str, Any] | None = None,
+    draft_id: str = "",
+    error: str = "",
+) -> HTMLResponse:
+    return TEMPLATES.TemplateResponse(request, "assistant.html", {
+        "ai": ai,
+        "text": text,
+        "private_feature": private_feature,
+        "contact": contact,
+        "preview": preview,
+        "proposal": proposal,
+        "draft_id": draft_id,
+        "error": error,
+    })
+
+
 @app.get("/app/assistant", response_class=HTMLResponse)
 def assistant_page(request: Request):
-    return TEMPLATES.TemplateResponse(request, "assistant.html", {
-        "ai": settings_store.ai_view(), "text": "", "proposal": None, "draft_id": "", "error": "",
-    })
+    return _assistant_page(request, ai=settings_store.ai_view())
 
 
 def _save_draft(text: str) -> dict[str, Any]:
@@ -496,7 +518,7 @@ def _save_draft(text: str) -> dict[str, Any]:
         raise SettingsError("尚未保存完整的 Base URL、模型名和 Key")
     client = build_model_client(config)
     draft = generate_draft(text, client, PRODUCT["fields"], config["model"])
-    draft_id = repo.store.save_draft(text, draft["fields"], draft, config["model"])
+    draft_id = repo.store.save_draft(draft["sent_text"], draft["fields"], draft, config["model"])
     draft["draft_id"] = draft_id
     return draft
 
@@ -508,22 +530,58 @@ def build_model_client(config: dict[str, str]) -> ModelClient:
     )
 
 
-@app.post("/app/assistant", response_class=HTMLResponse)
-def assistant_run(request: Request, text: str = Form("")):
+@app.post("/app/assistant/preview", response_class=HTMLResponse)
+def assistant_preview(
+    request: Request,
+    text: str = Form(""),
+    private_feature: str = Form(""),
+    contact: str = Form(""),
+):
     ai = settings_store.ai_view()
+    preview = prepare_public_text(text, private_feature, contact)
+    error = "" if preview["public_text"] else "公开描述为空；请填写可公开的类别、颜色、地点或时间。"
+    return _assistant_page(
+        request, ai=ai, text=text, private_feature=private_feature, contact=contact,
+        preview=preview, error=error,
+    )
+
+
+@app.post("/app/assistant", response_class=HTMLResponse)
+def assistant_run(
+    request: Request,
+    public_text: str = Form(""),
+    private_feature: str = Form(""),
+    contact: str = Form(""),
+    confirm: str = Form(""),
+):
+    ai = settings_store.ai_view()
+    preview = prepare_public_text(public_text, private_feature, contact)
+    if confirm != "yes":
+        return _assistant_page(
+            request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
+            preview=preview, error="请先核对公开内容并勾选确认，再发送给模型。",
+        )
+    if not preview["public_text"]:
+        return _assistant_page(
+            request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
+            preview=preview, error="公开描述为空；请填写可公开的类别、颜色、地点或时间。",
+        )
     try:
-        draft = _save_draft(text)
+        draft = _save_draft(preview["public_text"])
     except SettingsError as exc:
-        return TEMPLATES.TemplateResponse(request, "assistant.html", {
-            "ai": ai, "text": text, "proposal": None, "draft_id": "", "error": str(exc),
-        })
+        return _assistant_page(
+            request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
+            preview=preview, error=str(exc),
+        )
     except ModelError as exc:
-        return TEMPLATES.TemplateResponse(request, "assistant.html", {
-            "ai": ai, "text": text, "proposal": None, "draft_id": "", "error": exc.message,
-        })
-    return TEMPLATES.TemplateResponse(request, "assistant.html", {
-        "ai": ai, "text": text, "proposal": draft, "draft_id": draft["draft_id"], "error": "",
-    })
+        return _assistant_page(
+            request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
+            preview=preview, error=exc.message,
+        )
+    return _assistant_page(
+        request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
+        preview=preview, proposal=draft, draft_id=draft["draft_id"],
+    )
 
 
 @app.get("/app/me", response_class=HTMLResponse)
@@ -532,16 +590,16 @@ def me(request: Request):
 
 
 @app.get("/app/settings")
-def settings_page(request: Request):
+def settings_page(request: Request, saved: int = 0):
     return TEMPLATES.TemplateResponse(request, "settings.html", {
-        "settings": load_settings(), "ai": settings_store.ai_view(),
+        "settings": load_settings(), "ai": settings_store.ai_view(), "saved": saved,
     })
 
 
 @app.post("/app/settings")
 def save_profile(display_name: str = Form("本机用户"), unit: str = Form("件")):
     settings_store.save_profile(display_name, unit)
-    return RedirectResponse("/app/settings", status_code=303)
+    return RedirectResponse("/app/settings?saved=1", status_code=303)
 
 
 @app.get("/app/settings/ai")

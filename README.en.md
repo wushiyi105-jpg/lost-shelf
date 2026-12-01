@@ -68,12 +68,12 @@ examples/
 
 - `/shelf` uses `item_public_view()` only: item id, locker, zone, category, colour, public note, found time/place and status.
 - `/app`, item detail and match pages are staff pages and do show private cues. This is a local single-user build; add authentication and authorisation before exposing it to multiple users.
-- AI extraction is limited to `category`, `color`, `place`, `window_start`, `window_end`, `public_note`. Private cues are never sent to the model, and every suggested field is marked “pending review”.
+- AI extraction is limited to `category`, `color`, `place`, `window_start`, `window_end`, `public_note`. The assistant first shows the exact public text that will be sent and waits for an explicit confirmation. Private cues, contact details, ID numbers and bank card numbers are not sent. Every suggested field is marked “pending review”.
 - If no key is configured, authentication fails, rate limiting occurs, the request times out or the JSON is invalid, the original text is kept and the failure is shown. There is no local-rule fallback pretending to be AI.
 
 ## AI settings
 
-`/app/settings/ai` accepts an OpenAI-compatible `/chat/completions` endpoint. Saving does not call the model. The key is encrypted with Fernet on this machine and only the last four characters are displayed. “Test connection” makes one minimal request and records the result. CI never calls a third-party model; real model verification needs your own key.
+`/app/settings/ai` accepts an OpenAI-compatible `/chat/completions` endpoint. Saving does not call the model. The key is encrypted with Fernet on this machine and only the last four characters are displayed. The assistant previews the exact public payload and requires confirmation before sending. “Test connection” makes one minimal request and records the result. CI never calls a third-party model; real model verification needs your own key.
 
 ## Engineering
 
@@ -91,6 +91,7 @@ Local checks:
 
 ```powershell
 uv run ruff check .
+uv run mypy lost_shelf
 uv run pytest --cov=lost_shelf --cov-report=term-missing
 uv run alembic upgrade head
 ```

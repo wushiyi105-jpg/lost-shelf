@@ -236,5 +236,47 @@
     "overflow": false,
     "has_409": true,
     "has_conflict": true
+  },
+  {
+    "file": "18-settings-390.png",
+    "path": "/app/settings?saved=1",
+    "status": 200,
+    "viewport": "390x900",
+    "sw": 390,
+    "bw": 390,
+    "iw": 390,
+    "title": "设置 · Lost Shelf",
+    "h1": "称呼、单位和模型配置。",
+    "overflow": false,
+    "has_409": false,
+    "has_conflict": false
+  },
+  {
+    "file": "19-settings-refreshed-390.png",
+    "path": "/app/settings",
+    "status": 200,
+    "viewport": "390x900",
+    "sw": 390,
+    "bw": 390,
+    "iw": 390,
+    "title": "设置 · Lost Shelf",
+    "h1": "称呼、单位和模型配置。",
+    "overflow": false,
+    "has_409": false,
+    "has_conflict": false
+  },
+  {
+    "file": "20-assistant-preview-1280.png",
+    "path": "/app/assistant/preview",
+    "status": 200,
+    "viewport": "1280x900",
+    "sw": 1280,
+    "bw": 1280,
+    "iw": 1280,
+    "title": "AI 助手 · Lost Shelf",
+    "h1": "让模型把描述拆成公开字段，私有特征留给你。",
+    "overflow": false,
+    "has_409": false,
+    "has_conflict": false
   }
 ]

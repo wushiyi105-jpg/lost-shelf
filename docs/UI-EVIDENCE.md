@@ -1,6 +1,6 @@
 # UI 证据
 
-本仓 17 张真实浏览器截图，均由 Playwright 驱动 Chromium，按 CSS 视口尺寸截取当前 v0.1.2 构建；指标见 `assets/shots-metrics.json`。
+本仓 20 张真实浏览器截图，均由 Playwright 驱动 Chromium，按 CSS 视口尺寸截取当前 v0.1.3 构建；指标见 `assets/shots-metrics.json`。
 
 | 文件 | 视口 | 页面 | 状态 |
 | --- | --- | --- | --- |
@@ -21,6 +21,9 @@
 | `assets/shots/15-not-found-390.png` | 390×900 | 404 | 404 |
 | `assets/shots/16-workbench-360.png` | 360×900 | 柜面窄屏 | 200 |
 | `assets/shots/17-conflict-409-1280.png` | 1280×900 | 真实 409 冲突 | 409 |
+| `assets/shots/18-settings-390.png` | 390×900 | 设置保存成功（手机） | 200 |
+| `assets/shots/19-settings-refreshed-390.png` | 390×900 | 设置刷新后保留（手机） | 200 |
+| `assets/shots/20-assistant-preview-1280.png` | 1280×900 | AI 公开文本预览与隐去项 | 200 |
 
 ## 已核对的交互
 
@@ -30,6 +33,8 @@
 - 真实 409 由两个浏览器上下文先后打开 `F-001` 编辑页触发：第一个页面保存后版本从 r1 变 r2，第二个页面用旧 `base_revision=1` 提交，返回 409 且不覆盖；截图中的“当前版本为 2”来自数据库。
 - 交割单页面的字段标签来自 `receipt_lines()`，不是把整行塞进“记录”列。
 - 导出页的“物品”计数直接读取 `check["counts"]["items"]`，不显示 Python 方法对象。
+- 设置页保存 POST 返回 303 到 `/app/settings?saved=1`，手机截图显示“设置已保存。”；去掉查询参数刷新后提示消失，`前台值班` / `件` 仍在。
+- AI 助手先显示“将发送给模型的公开文本”；截图中的手机号、邮箱和显式私有特征段已在本机替换，未发送列表同时列出私有特征和联系方式。
 
 ## 录屏
 

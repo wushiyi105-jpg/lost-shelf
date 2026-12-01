@@ -1,8 +1,9 @@
 """产品配置：文案、公开字段、AI 允许写入的字段和主题。"""
+from typing import Any
 
-PRODUCT = {
+PRODUCT: dict[str, Any] = {
   "name": "Lost Shelf",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "scope": "local",
   "slug": "lost-shelf",
   "kind": "lost-shelf",

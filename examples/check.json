@@ -6,7 +6,7 @@
     "items": 8,
     "reports": 6,
     "status": "ok",
-    "version": "0.1.2"
+    "version": "0.1.3"
   },
   "product": "lost-shelf",
   "source_hashes": {
@@ -15,5 +15,5 @@
     "receipts/CL-2026-001.md": "c253138f9967a3bd392bce83760c88b761e62d414cad0465cce50e05b0896e27",
     "unclaimed.csv": "b698fb3c3bfec9d616622bc62f3a0eeeee54b2233679eca1c951ea3a2acbf714"
   },
-  "version": "0.1.2"
+  "version": "0.1.3"
 }

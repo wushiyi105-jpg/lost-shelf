@@ -225,7 +225,7 @@ def _seed_rows(db: Session) -> None:
             created_at=found_at, updated_at=found_at,
         ))
 
-    reports = [
+    seed_reports = [
         ("L-001", "林岚", "138****0201", "雨伞", "黑色", "一楼前台", "2026-11-28T17:00:00+08:00", "2026-11-28T18:00:00+08:00", "伞柄有橙色小猫贴纸", "ready", "2026-11-28T18:20:00+08:00"),
         ("L-002", "周沐", "139****0312", "保温杯", "白色", "二楼阅览区", "2026-11-29T09:00:00+08:00", "2026-11-29T10:00:00+08:00", "杯底刻 L.Y.", "open", "2026-11-29T10:30:00+08:00"),
         ("L-003", "陈禾", "137****0418", "围巾", "红色", "阅览室", "2026-11-20T15:00:00+08:00", "2026-11-20T16:00:00+08:00", "内侧缝有 W.L.", "closed", "2026-11-20T16:10:00+08:00"),
@@ -233,8 +233,8 @@ def _seed_rows(db: Session) -> None:
         ("L-005", "唐宁", "135****0630", "充电器", "黑色", "二楼", "2026-11-29T17:30:00+08:00", "2026-11-29T18:30:00+08:00", "插头侧面写 2019", "open", "2026-11-29T19:00:00+08:00"),
         ("L-006", "顾言", "134****0741", "笔记本", "蓝色", "一楼前台", "2026-11-30T08:00:00+08:00", "2026-11-30T09:00:00+08:00", "扉页写 2026 计划", "open", "2026-11-30T09:10:00+08:00"),
     ]
-    for row in reports:
-        (rid, name, contact, category, color, place, start, end, private, status, created) = row
+    for report_row in seed_reports:
+        (rid, name, contact, category, color, place, start, end, private, status, created) = report_row
         db.add(LossReport(
             id=rid, reporter_name=name, reporter_contact=contact, category=category, color=color,
             place=place, window_start=start, window_end=end, private_feature=private,
@@ -242,7 +242,7 @@ def _seed_rows(db: Session) -> None:
         ))
 
     item_map = {row[0]: row for row in items}
-    report_map = {row[0]: row for row in reports}
+    report_map = {row[0]: row for row in seed_reports}
     seed_candidates = [
         ("M-001", "L-001", "F-001", "mismatch", "rejected", "伞柄没有贴纸，和报告不符", "小米", "2026-11-28T18:25:00+08:00"),
         ("M-002", "L-001", "F-002", "match", "verified", "橙色小猫贴纸位置一致", "小米", "2026-11-28T18:25:00+08:00"),
@@ -442,7 +442,7 @@ def update_item(item_id: str, fields: dict[str, Any], base_revision: int, actor:
             raise DomainError("私有特征不能为空；它用于交割核验")
         stmt = update(FoundItem).where(FoundItem.id == item_id, FoundItem.revision == base_revision).values(**values)
         result = db.execute(stmt)
-        if result.rowcount != 1:
+        if getattr(result, "rowcount", 0) != 1:
             raise RevisionConflict("物品已被修改，请刷新后重试")
         _activity(db, "item", item_id, "updated", f"工作人员更新了物品信息，版本 {base_revision} → {base_revision + 1}", actor)
     return get_item(item_id)  # type: ignore[return-value]
@@ -528,7 +528,7 @@ def update_report(report_id: str, fields: dict[str, Any], base_revision: int, ac
         result = db.execute(update(LossReport).where(
             LossReport.id == report_id, LossReport.revision == base_revision
         ).values(**values))
-        if result.rowcount != 1:
+        if getattr(result, "rowcount", 0) != 1:
             raise RevisionConflict("报告已被修改，请刷新后重试")
         _activity(db, "report", report_id, "updated", f"报告更新，版本 {base_revision} → {base_revision + 1}", actor)
     return get_report(report_id)  # type: ignore[return-value]
@@ -640,7 +640,7 @@ def verify_candidate(
             note=note.strip(), verified_by=actor, verified_at=verified_at,
             revision=base_revision + 1, updated_at=verified_at,
         ))
-        if candidate_result.rowcount != 1:
+        if getattr(candidate_result, "rowcount", 0) != 1:
             raise RevisionConflict("候选已被修改，请刷新后重试")
         db.execute(update(LossReport).where(LossReport.id == report.id).values(
             status=report_status, revision=report.revision + 1, updated_at=verified_at,
@@ -785,7 +785,7 @@ def health() -> dict[str, Any]:
     with SessionLocal() as db:
         return {
             "status": "ok",
-            "version": "0.1.2",
+            "version": "0.1.3",
             "items": db.scalar(select(func.count()).select_from(FoundItem)) or 0,
             "reports": db.scalar(select(func.count()).select_from(LossReport)) or 0,
             "candidates": db.scalar(select(func.count()).select_from(MatchCandidate)) or 0,

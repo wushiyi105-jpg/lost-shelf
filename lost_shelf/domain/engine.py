@@ -9,7 +9,9 @@ from ._base import finish, list_section, rows, table_section
 def run(fields: dict[str, Any]) -> dict[str, Any]:
     found = rows(str(fields.get("found", "")), ("id", "item", "color", "place", "time", "feature", "status"), "拾物")
     claims = rows(str(fields.get("claims", "")), ("claim", "item", "color", "place", "window", "secret"), "认领")
-    out, candidates, conflicts = [], [], []
+    out: list[list[str]] = []
+    candidates: list[str] = []
+    conflicts: list[str] = []
     for c in claims:
         matches = [f for f in found if f["item"] == c["item"] and f["color"] == c["color"] and f["place"] == c["place"]
                    and f["time"] == c["window"] and f["status"] != "已归还"]

@@ -3,6 +3,7 @@
 {% block body %}
 <main class="shell narrow">
   <section class="hero small"><span class="rule">本机设置</span><h1>称呼、单位和模型配置。</h1><p class="deck">设置只保存在本机 data/settings.json；模型 Key 单独加密，不在页面回显。</p></section>
+  {% if saved %}<div class="notice">设置已保存。</div>{% endif %}
   <div class="detail-grid">
     <section class="panel">
       <div class="panel-head"><div><h2>工作资料</h2></div></div>

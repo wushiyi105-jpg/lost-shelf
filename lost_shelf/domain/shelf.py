@@ -62,7 +62,7 @@ def normalize(value: Any) -> str:
     return "".join(ch for ch in raw if not ch.isspace() and ch not in "，,。.；;：:、/\\-—_")
 
 
-def _contains(a: str, b: str) -> bool:
+def _contains(a: Any, b: Any) -> bool:
     na, nb = normalize(a), normalize(b)
     return bool(na and nb and (na == nb or na in nb or nb in na))
 

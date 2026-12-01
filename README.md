@@ -72,7 +72,7 @@ examples/
 
 - `/shelf` 只从 `item_public_view()` 取字段：物品编号、柜格、区域、类别、颜色、公开描述、拾到时间地点、状态。
 - `/app`、`/app/items/{id}`、`/app/reports/{id}/matches` 是柜台页面，会显示私有特征；本地单机版没有多用户登录，部署到多人环境前必须加身份与权限层。
-- AI 助手只允许提取 `category`、`color`、`place`、`window_start`、`window_end`、`public_note`。私有特征不会交给模型；模型返回的字段全部标“待确认”，保存仍走失物报告表单校验。
+- AI 助手只允许提取 `category`、`color`、`place`、`window_start`、`window_end`、`public_note`。发送前先在本机生成公开文本预览，用户勾选确认后才请求模型；私有特征、联系方式、证件号和银行卡号不进入请求。模型返回的字段全部标“待确认”，保存仍走失物报告表单校验。
 - 未配置 Key、鉴权失败、限流、超时或 JSON 不合法时，页面保留原文并说明失败原因，不会用本地规则假装 AI 成功。
 
 ## AI 设置
@@ -81,6 +81,7 @@ examples/
 
 - 保存 Base URL、模型名、Key；保存动作不请求模型。
 - Key 以 Fernet 密文本机保存，页面只显示末四位；`delete-key` 可删除。
+- AI 助手先展示「将发送给模型的公开文本」，勾选确认后才发请求；私有特征和联系方式只留在本机。
 - “测试连接”才发一次最小请求，结果写入 `last_test_ok` / `last_test_error`。
 - CI 不调用第三方模型；真实模型连接需要你用自己的 Key 验证。
 
@@ -100,11 +101,12 @@ lost_shelf/iface/      FastAPI 路由、产品配置、设置加密
 
 ```powershell
 uv run ruff check .
+uv run mypy lost_shelf
 uv run pytest --cov=lost_shelf --cov-report=term-missing
 uv run alembic upgrade head
 ```
 
-CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、pytest + coverage（≥70%）、空库迁移、真实导出、Docker health；tag 时构建 GHCR 镜像并发布 Release 资产。
+CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、Mypy、pytest + coverage（≥70%）、空库迁移、真实导出、Docker health；tag 时构建 GHCR 镜像并发布 Release 资产。
 
 ## 已知边界
 

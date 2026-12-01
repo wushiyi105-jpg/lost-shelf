@@ -91,6 +91,9 @@ nav a:hover,nav a:focus-visible{color:var(--accent);border-bottom-color:var(--ac
 .field .hint{display:block;font-size:10px;color:var(--muted);letter-spacing:0;text-transform:none;margin-top:4px;font-weight:400}
 input,select,textarea{width:100%;background:color-mix(in srgb,var(--surface) 94%,#fff);color:var(--ink);border:1px solid var(--line);border-radius:var(--radius);padding:10px 11px;font-size:14px;min-height:44px}
 textarea{resize:vertical;min-height:86px}
+.payload{white-space:pre-wrap;overflow-wrap:anywhere;background:color-mix(in srgb,var(--surface) 90%,#fff);border:1px solid var(--line);border-radius:var(--radius);padding:12px;font:13px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;margin:0;max-height:260px;overflow:auto}
+.checkline{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 0;font-size:13px;color:var(--ink);cursor:pointer}
+.checkline input{width:auto;min-height:0;margin:3px 0 0;flex:0 0 auto}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
 .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
 .form-grid .wide{grid-column:1/-1}

@@ -22,7 +22,7 @@ def test_exports_are_real_files_with_hashes_and_deterministic_zip(tmp_path):
     check = json.loads((out / "check.json").read_text("utf-8"))
     assert check["counts"]["items"] == 8
     assert check["counts"]["claims"] == 1
-    assert check["version"] == "0.1.2"
+    assert check["version"] == "0.1.3"
     for name, digest in check["source_hashes"].items():
         assert digest == _sha(out / name), name
 
