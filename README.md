@@ -135,7 +135,7 @@ CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、Mypy、pytest + coverage（�
 
 ## 作者
 
-小米 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 17612850106
+Marlys Vervaeke · 邮箱 MarlysVervaeke@outlook.com
 
 ## 许可
 
