@@ -1,5 +1,16 @@
 # 变更记录
 
+## 0.1.4 · 2026-12-02
+
+### AI 匹配复核台
+
+- 新增 `app/ai_review.py`：以失物报告为复核目标，组装公开上下文、四个受限只读工具（`report_context`/`pending_candidates`/`candidate_context`/`handover_basis`）、引用白名单解析、判断/解释/备忘录校验与最多 5 步规划收口。
+- 端口 `ModelClient` 增 `plan_trace/judge_trace/explain_trace/generate_memo`；适配器 `OpenAICompatibleClient` 复用既有 OpenAI 兼容通道，新增 `_read_prompt`/`_request_json` 与四个复核方法。
+- 判断风险下限由领域计数强制：存在特征不符候选至少 high，存在待核验候选至少 medium，全部已核验才可 none/low；引用只接受 `summary`/`metric:<标签>`/`candidate:<候选>.<字段>`/`tool:<步号>`。
+- 复核草稿复用旧 `records` 表（kind=`lost-review`）；备忘录保存走 `revision` 乐观锁，旧版本提交返回 409，保留本次编辑并回填当前 revision。
+- 新增四条复核提示词、复核页模板、`tests/test_ai_review.py`、本地测试桩与证据采集脚本；报告详情页新增「AI 匹配复核」入口。
+- 版本号 0.1.3 → 0.1.4；测试 26 → 30，覆盖率 75.00%（闸门 70%）。
+
 ## 0.1.3 · 2026-12-01
 
 ### 模型输入边界
