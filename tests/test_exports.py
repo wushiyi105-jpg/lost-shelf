@@ -14,7 +14,14 @@ def _sha(path):
 def test_exports_are_real_files_with_hashes_and_deterministic_zip(tmp_path):
     first = build_exports(tmp_path / "packet")
     out = tmp_path / "packet"
-    for name in ("unclaimed.csv", "matches.csv", "handovers.csv", "check.json", "SHA256SUMS.txt", "lost-shelf-pack.zip"):
+    for name in (
+        "unclaimed.csv",
+        "matches.csv",
+        "handovers.csv",
+        "check.json",
+        "SHA256SUMS.txt",
+        "lost-shelf-pack.zip",
+    ):
         assert (out / name).is_file(), name
     assert (out / "receipts" / "CL-2026-001.md").is_file()
     assert first["packet_sha256"] == _sha(out / "lost-shelf-pack.zip")
@@ -22,7 +29,7 @@ def test_exports_are_real_files_with_hashes_and_deterministic_zip(tmp_path):
     check = json.loads((out / "check.json").read_text("utf-8"))
     assert check["counts"]["items"] == 8
     assert check["counts"]["claims"] == 1
-    assert check["version"] == "0.1.3"
+    assert check["version"] == "0.1.4"
     for name, digest in check["source_hashes"].items():
         assert digest == _sha(out / name), name
 

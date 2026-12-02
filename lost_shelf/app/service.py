@@ -1,4 +1,5 @@
 """应用用例：柜面、登记、匹配、交割和可复核导出。"""
+
 from __future__ import annotations
 
 import hashlib
@@ -101,11 +102,20 @@ def _csv_bytes(header: list[str], rows: list[list[str]]) -> bytes:
 
 def _unclaimed_payload() -> bytes:
     items = sorted(repo.list_items(include_returned=False), key=lambda item: item["slot_id"])
-    rows = [[
-        item["id"], item["slot_id"], item["zone"], item["category"], item["color"],
-        item["public_note"], item["found_at"], item["found_place"],
-        STATUS_LABELS.get(item["status"], item["status"]),
-    ] for item in items]
+    rows = [
+        [
+            item["id"],
+            item["slot_id"],
+            item["zone"],
+            item["category"],
+            item["color"],
+            item["public_note"],
+            item["found_at"],
+            item["found_place"],
+            STATUS_LABELS.get(item["status"], item["status"]),
+        ]
+        for item in items
+    ]
     return _csv_bytes(
         ["item_id", "locker", "zone", "category", "color", "public_note", "found_at", "found_place", "status"],
         rows,
@@ -117,25 +127,49 @@ def _matches_payload() -> bytes:
     for report in repo.list_reports():
         for candidate in repo.list_candidates(report["id"]):
             item = candidate.get("item") or {}
-            rows.append([
-                report["id"], report["reporter_name"], report["category"], report["color"],
-                item.get("id", ""), item.get("slot_id", ""),
-                ", ".join((candidate.get("public_summary") or {}).get("shared", [])),
-                STATUS_LABELS.get(candidate["private_result"], candidate["private_result"]),
-                STATUS_LABELS.get(candidate["status"], candidate["status"]),
-                candidate.get("verified_by", ""),
-            ])
+            rows.append(
+                [
+                    report["id"],
+                    report["reporter_name"],
+                    report["category"],
+                    report["color"],
+                    item.get("id", ""),
+                    item.get("slot_id", ""),
+                    ", ".join((candidate.get("public_summary") or {}).get("shared", [])),
+                    STATUS_LABELS.get(candidate["private_result"], candidate["private_result"]),
+                    STATUS_LABELS.get(candidate["status"], candidate["status"]),
+                    candidate.get("verified_by", ""),
+                ]
+            )
     return _csv_bytes(
-        ["report_id", "reporter", "category", "color", "item_id", "locker", "shared", "private_result", "status", "verified_by"],
+        [
+            "report_id",
+            "reporter",
+            "category",
+            "color",
+            "item_id",
+            "locker",
+            "shared",
+            "private_result",
+            "status",
+            "verified_by",
+        ],
         rows,
     )
 
 
 def _handovers_payload() -> bytes:
-    rows = [[
-        claim["receipt_no"], claim["item_id"], claim["report_id"], claim["handover_to"],
-        claim["handover_by"], claim["handover_at"],
-    ] for claim in repo.list_claims(500)]
+    rows = [
+        [
+            claim["receipt_no"],
+            claim["item_id"],
+            claim["report_id"],
+            claim["handover_to"],
+            claim["handover_by"],
+            claim["handover_at"],
+        ]
+        for claim in repo.list_claims(500)
+    ]
     return _csv_bytes(
         ["receipt_no", "item_id", "report_id", "handover_to", "handover_by", "handover_at"],
         rows,
@@ -168,7 +202,7 @@ def build_exports(out_dir: Path) -> dict[str, Any]:
     counts = repo.health()
     check = {
         "product": "lost-shelf",
-        "version": "0.1.3",
+        "version": "0.1.4",
         "as_of": EXPORT_AS_OF,
         "counts": counts,
         "source_hashes": source_hashes,
@@ -215,6 +249,12 @@ def doctor() -> dict[str, Any]:
 
 
 __all__ = [
-    "build_exports", "claim_detail", "doctor", "execute", "item_detail", "public_shelf",
-    "report_detail", "workbench",
+    "build_exports",
+    "claim_detail",
+    "doctor",
+    "execute",
+    "item_detail",
+    "public_shelf",
+    "report_detail",
+    "workbench",
 ]

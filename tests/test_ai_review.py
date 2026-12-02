@@ -1,0 +1,141 @@
+"""AI 失物匹配复核：上下文隔离、风险下限、工具轨迹与 Web 存取/冲突/导出。"""
+
+import json
+
+from fastapi.testclient import TestClient
+
+from lost_shelf.app.ai_review import build_context, run_review
+from lost_shelf.app.service import report_detail
+from lost_shelf.iface import web
+from lost_shelf.iface.settings_store import SettingsStore
+
+
+class FakeReviewModel:
+    """按上下文驱动规划；不触网，返回符合约定的判断/解释/备忘录。"""
+
+    def plan_trace(self, context: dict, history: list[dict]) -> dict:
+        tools = [step["tool"] for step in history]
+        if "pending_candidates" not in tools and context["counts"]["pending"]:
+            return {"action": "pending_candidates", "args": {}, "reason": "有待核验候选"}
+        if "candidate_context" not in tools and context["pending"]:
+            first = context["pending"][0]
+            return {
+                "action": "candidate_context",
+                "args": {"candidate_id": first["candidate_id"]},
+                "reason": "核对一条候选",
+            }
+        if "handover_basis" not in tools:
+            return {"action": "handover_basis", "args": {}, "reason": "核对交割依据"}
+        return {"action": "finish", "args": {}, "reason": "资料足够"}
+
+    def judge_trace(self, context: dict, history: list[dict]) -> dict:
+        counts = context["counts"]
+        severity = "high" if counts["mismatch"] else "medium" if counts["pending"] else "none"
+        categories = []
+        if counts["pending"]:
+            categories.append("待核验")
+        if counts["mismatch"]:
+            categories.append("特征不符")
+        return {
+            "severity": severity,
+            "categories": categories,
+            "rationale": f"{counts['pending']} 个待核验，{counts['mismatch']} 个特征不符。",
+            "citations": [
+                {"source": "summary", "label": "报告摘要", "value": context["report"]["category"]},
+                {"source": "metric:待核验", "label": "待核验", "value": str(counts["pending"])},
+            ],
+            "uncertainties": [],
+        }
+
+    def explain_trace(self, context: dict, history: list[dict], judgment: dict) -> dict:
+        return {
+            "summary": "按公开特征与私有核验结论复核本次匹配。",
+            "points": ["领域层已统计候选数量、已核验、待核验和特征不符。"],
+            "citations": [{"source": "summary", "label": "报告摘要", "value": context["report"]["category"]}],
+            "uncertainty": "",
+        }
+
+    def generate_memo(self, context: dict, history: list[dict], judgment: dict, explanation: dict) -> dict:
+        return {
+            "title": f"匹配处置备忘录 · {context['report']['id']}",
+            "body": "当前匹配状态见候选清单。\n交割前先完成私有特征核验。",
+            "citations": [],
+        }
+
+
+def test_context_excludes_private_feature_and_contact():
+    context = build_context(report_detail("L-004"))
+    serialized = json.dumps(context, ensure_ascii=False)
+    assert "private_feature" not in serialized
+    assert "reporter_contact" not in serialized
+    assert "139" not in serialized
+    assert context["counts"]["total"] == 2
+    assert context["counts"]["pending"] == 2
+    assert context["counts"]["mismatch"] == 0
+    for candidate in context["candidates"]:
+        assert "private_feature" not in candidate
+
+
+def test_problem_branch_floor_medium_and_trace_reads_tools():
+    result = run_review(report_detail("L-004"), FakeReviewModel(), "fake-model")
+    assert result["judgment"]["severity"] == "medium"
+    tools = [step["tool"] for step in result["tool_trace"]]
+    assert tools[0] == "report_context"
+    assert "pending_candidates" in tools
+    assert "candidate_context" in tools
+    assert "handover_basis" in tools
+    assert result["stop_reason"] == "finished"
+    assert "核验边界" in result["memo"]["body"]
+    assert result["counts"]["problems"] == 2
+
+
+def test_clean_branch_stays_none():
+    result = run_review(report_detail("L-003"), FakeReviewModel(), "fake-model")
+    assert result["judgment"]["severity"] == "none"
+    assert result["counts"]["problems"] == 0
+    assert result["judgment"]["citations"]
+
+
+def _client(tmp_path, monkeypatch):
+    store = SettingsStore(tmp_path / "settings.json")
+    store.save_ai("https://example.com/v1", "fake-model", "sk-test-1234")
+    monkeypatch.setattr(web, "settings_store", store)
+    monkeypatch.setattr(web, "build_model_client", lambda config: FakeReviewModel())
+    return TestClient(web.app, follow_redirects=False)
+
+
+def test_web_review_flow_save_conflict_recover_and_export(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+
+    consent = client.get("/app/reports/L-004/review")
+    assert consent.status_code == 200
+    assert "开始 AI 复核" in consent.text
+
+    launched = client.post("/app/reports/L-004/review", data={"confirm": "yes"})
+    assert launched.status_code == 303, launched.text
+    review_id = launched.headers["location"].rsplit("/", 1)[-1]
+
+    page = client.get(f"/app/reviews/{review_id}")
+    assert page.status_code == 200
+    assert "匹配处置备忘录" in page.text
+    assert "待核验" in page.text
+
+    saved = client.post(f"/app/reviews/{review_id}/memo", data={"revision": "1", "memo_body": "已核对的备忘录正文。"})
+    assert saved.status_code == 200, saved.text
+    assert "备忘录已保存" in saved.text
+
+    stale = client.post(f"/app/reviews/{review_id}/memo", data={"revision": "1", "memo_body": "保留输入的冲突正文。"})
+    assert stale.status_code == 409
+    assert "保留输入的冲突正文。" in stale.text
+    assert "第 2 版" in stale.text
+
+    recovered = client.post(
+        f"/app/reviews/{review_id}/memo", data={"revision": "2", "memo_body": "恢复后重新保存的正文。"}
+    )
+    assert recovered.status_code == 200
+
+    markdown = client.get(f"/app/reviews/{review_id}.md")
+    assert markdown.status_code == 200
+    assert "匹配处置备忘录" in markdown.text
+    assert "恢复后重新保存的正文。" in markdown.text
+    assert "L-004" in markdown.text

@@ -42,9 +42,14 @@ def test_settings_save_encrypts_key_without_calling_model(tmp_path, monkeypatch)
 
     monkeypatch.setattr(web, "build_model_client", should_not_call)
     client = TestClient(web.app, follow_redirects=False)
-    response = client.post("/app/settings/ai", data={
-        "base_url": "https://example.com/v1", "model": "fake-model", "api_key": "sk-test-1234",
-    })
+    response = client.post(
+        "/app/settings/ai",
+        data={
+            "base_url": "https://example.com/v1",
+            "model": "fake-model",
+            "api_key": "sk-test-1234",
+        },
+    )
     assert response.status_code == 303
     raw = (tmp_path / "settings.json").read_text("utf-8")
     assert "sk-test-1234" not in raw
@@ -87,21 +92,30 @@ def test_preview_withholds_private_contact_and_confirmed_payload_is_public_only(
     store = _store(tmp_path)
     store.save_ai("https://example.com/v1", "fake-model", "sk-test-1234")
     monkeypatch.setattr(web, "settings_store", store)
-    capture = FakeModel({
-        "category": "雨伞", "color": "黑色", "place": "一楼前台",
-        "window_start": "2026-11-28T17:00:00+08:00",
-        "window_end": "2026-11-28T18:00:00+08:00",
-        "public_note": "黑色折叠伞，短柄",
-    })
+    capture = FakeModel(
+        {
+            "category": "雨伞",
+            "color": "黑色",
+            "place": "一楼前台",
+            "window_start": "2026-11-28T17:00:00+08:00",
+            "window_end": "2026-11-28T18:00:00+08:00",
+            "public_note": "黑色折叠伞，短柄",
+        }
+    )
     monkeypatch.setattr(web, "build_model_client", lambda config: capture)
     client = TestClient(web.app)
     text = (
         "11 月 28 日下午五点多，我在一楼前台落下一把黑色折叠伞。"
         "联系电话 13800138000，邮箱 lin@example.com。私有特征：伞柄有橙色小猫贴纸"
     )
-    preview = client.post("/app/assistant/preview", data={
-        "text": text, "private_feature": "伞柄有橙色小猫贴纸", "contact": "13800138000",
-    })
+    preview = client.post(
+        "/app/assistant/preview",
+        data={
+            "text": text,
+            "private_feature": "伞柄有橙色小猫贴纸",
+            "contact": "13800138000",
+        },
+    )
     assert preview.status_code == 200
     assert "将发送给模型的公开文本" in preview.text
     assert "[已隐去手机号]" in preview.text
@@ -111,10 +125,15 @@ def test_preview_withholds_private_contact_and_confirmed_payload_is_public_only(
     assert capture.seen == []
     assert "橙色小猫贴纸" not in preview.text.split("将发送给模型的公开文本", 1)[1].split("未发送：", 1)[0]
 
-    confirmed = client.post("/app/assistant", data={
-        "public_text": text, "private_feature": "伞柄有橙色小猫贴纸", "contact": "13800138000",
-        "confirm": "yes",
-    })
+    confirmed = client.post(
+        "/app/assistant",
+        data={
+            "public_text": text,
+            "private_feature": "伞柄有橙色小猫贴纸",
+            "contact": "13800138000",
+            "confirm": "yes",
+        },
+    )
     assert confirmed.status_code == 200
     assert capture.seen
     sent = capture.seen[0]
@@ -133,9 +152,13 @@ def test_assistant_requires_confirmation_before_model_call(tmp_path, monkeypatch
     capture = FakeModel({"category": "雨伞"})
     monkeypatch.setattr(web, "build_model_client", lambda config: capture)
     client = TestClient(web.app)
-    response = client.post("/app/assistant", data={
-        "public_text": "11 月 28 日下午五点，一楼前台黑色折叠伞", "confirm": "",
-    })
+    response = client.post(
+        "/app/assistant",
+        data={
+            "public_text": "11 月 28 日下午五点，一楼前台黑色折叠伞",
+            "confirm": "",
+        },
+    )
     assert response.status_code == 200
     assert "请先核对公开内容并勾选确认" in response.text
     assert capture.seen == []
@@ -160,12 +183,20 @@ def test_draft_applies_to_report_form_and_can_be_saved(tmp_path, monkeypatch):
     store = _store(tmp_path)
     store.save_ai("https://example.com/v1", "fake-model", "sk-test-1234")
     monkeypatch.setattr(web, "settings_store", store)
-    monkeypatch.setattr(web, "build_model_client", lambda config: FakeModel({
-        "category": "雨伞", "color": "黑色", "place": "一楼前台",
-        "window_start": "2026-11-28T17:00:00+08:00",
-        "window_end": "2026-11-28T18:00:00+08:00",
-        "public_note": "黑色折叠伞，短柄",
-    }))
+    monkeypatch.setattr(
+        web,
+        "build_model_client",
+        lambda config: FakeModel(
+            {
+                "category": "雨伞",
+                "color": "黑色",
+                "place": "一楼前台",
+                "window_start": "2026-11-28T17:00:00+08:00",
+                "window_end": "2026-11-28T18:00:00+08:00",
+                "public_note": "黑色折叠伞，短柄",
+            }
+        ),
+    )
     client = TestClient(web.app, follow_redirects=False)
     text = "11 月 28 日下午五点多，一楼前台落下一把黑色折叠伞"
     preview = client.post("/app/assistant/preview", data={"text": text})
@@ -179,13 +210,19 @@ def test_draft_applies_to_report_form_and_can_be_saved(tmp_path, monkeypatch):
     assert filled.status_code == 200
     assert "黑色折叠伞，短柄" in filled.text
 
-    saved = client.post("/app/reports", data={
-        "reporter_name": "林岚", "reporter_contact": "138****0201",
-        "category": "雨伞", "color": "黑色", "place": "一楼前台",
-        "window_start": "2026-11-28T17:00:00+08:00",
-        "window_end": "2026-11-28T18:00:00+08:00",
-        "private_feature": "橙色小猫贴纸",
-    })
+    saved = client.post(
+        "/app/reports",
+        data={
+            "reporter_name": "林岚",
+            "reporter_contact": "138****0201",
+            "category": "雨伞",
+            "color": "黑色",
+            "place": "一楼前台",
+            "window_start": "2026-11-28T17:00:00+08:00",
+            "window_end": "2026-11-28T18:00:00+08:00",
+            "private_feature": "橙色小猫贴纸",
+        },
+    )
     assert saved.status_code == 303
 
 

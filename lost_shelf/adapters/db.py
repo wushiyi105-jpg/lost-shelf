@@ -1,4 +1,5 @@
 """SQLite / SQLAlchemy 适配器。业务层不导入这里。"""
+
 from __future__ import annotations
 
 import os
@@ -207,44 +208,254 @@ def _seed_rows(db: Session) -> None:
         db.add(ShelfSlot(id=slot_id, zone=zone, label=label, position=position))
 
     items = [
-        ("F-001", "A-01", "A 区 · 前台", "雨伞", "黑色", "黑色折叠伞，短柄", "2026-11-28T17:35:00+08:00", "一楼前台", "伞柄无贴纸", "林岚", "stored", None),
-        ("F-002", "A-02", "A 区 · 前台", "雨伞", "黑色", "黑色折叠伞，短柄", "2026-11-28T17:42:00+08:00", "一楼前台", "伞柄有橙色小猫贴纸", "林岚", "reserved", "L-001"),
-        ("F-003", "B-01", "B 区 · 二楼", "保温杯", "白色", "白色保温杯，500ml", "2026-11-29T09:20:00+08:00", "二楼阅览区", "杯底刻 L.Y.", "周沐", "stored", None),
-        ("F-004", "B-02", "B 区 · 二楼", "耳机", "灰色", "灰色无线耳机，带充电盒", "2026-11-29T10:10:00+08:00", "二楼自习区", "左耳壳有蓝色小点", "周沐", "stored", None),
-        ("F-005", "C-01", "C 区 · 阅览", "钥匙", "银色", "银色钥匙串，三把钥匙", "2026-11-27T16:05:00+08:00", "阅览室入口", "绿色小鱼挂件", "陈禾", "stored", None),
-        ("F-006", "C-02", "C 区 · 阅览", "围巾", "红色", "红色针织围巾，无品牌标", "2026-11-20T15:30:00+08:00", "阅览室沙发", "内侧缝有 W.L.", "陈禾", "returned", None),
-        ("F-007", "A-03", "A 区 · 前台", "充电器", "黑色", "黑色 USB-C 充电器", "2026-11-29T18:10:00+08:00", "二楼靠窗座位", "插头侧面写 2019", "周沐", "stored", None),
-        ("F-008", "A-04", "A 区 · 前台", "笔记本", "蓝色", "蓝色 A5 笔记本，线圈装", "2026-11-30T08:45:00+08:00", "一楼前台", "扉页写 2026 计划", "林岚", "stored", None),
+        (
+            "F-001",
+            "A-01",
+            "A 区 · 前台",
+            "雨伞",
+            "黑色",
+            "黑色折叠伞，短柄",
+            "2026-11-28T17:35:00+08:00",
+            "一楼前台",
+            "伞柄无贴纸",
+            "林岚",
+            "stored",
+            None,
+        ),
+        (
+            "F-002",
+            "A-02",
+            "A 区 · 前台",
+            "雨伞",
+            "黑色",
+            "黑色折叠伞，短柄",
+            "2026-11-28T17:42:00+08:00",
+            "一楼前台",
+            "伞柄有橙色小猫贴纸",
+            "林岚",
+            "reserved",
+            "L-001",
+        ),
+        (
+            "F-003",
+            "B-01",
+            "B 区 · 二楼",
+            "保温杯",
+            "白色",
+            "白色保温杯，500ml",
+            "2026-11-29T09:20:00+08:00",
+            "二楼阅览区",
+            "杯底刻 L.Y.",
+            "周沐",
+            "stored",
+            None,
+        ),
+        (
+            "F-004",
+            "B-02",
+            "B 区 · 二楼",
+            "耳机",
+            "灰色",
+            "灰色无线耳机，带充电盒",
+            "2026-11-29T10:10:00+08:00",
+            "二楼自习区",
+            "左耳壳有蓝色小点",
+            "周沐",
+            "stored",
+            None,
+        ),
+        (
+            "F-005",
+            "C-01",
+            "C 区 · 阅览",
+            "钥匙",
+            "银色",
+            "银色钥匙串，三把钥匙",
+            "2026-11-27T16:05:00+08:00",
+            "阅览室入口",
+            "绿色小鱼挂件",
+            "陈禾",
+            "stored",
+            None,
+        ),
+        (
+            "F-006",
+            "C-02",
+            "C 区 · 阅览",
+            "围巾",
+            "红色",
+            "红色针织围巾，无品牌标",
+            "2026-11-20T15:30:00+08:00",
+            "阅览室沙发",
+            "内侧缝有 W.L.",
+            "陈禾",
+            "returned",
+            None,
+        ),
+        (
+            "F-007",
+            "A-03",
+            "A 区 · 前台",
+            "充电器",
+            "黑色",
+            "黑色 USB-C 充电器",
+            "2026-11-29T18:10:00+08:00",
+            "二楼靠窗座位",
+            "插头侧面写 2019",
+            "周沐",
+            "stored",
+            None,
+        ),
+        (
+            "F-008",
+            "A-04",
+            "A 区 · 前台",
+            "笔记本",
+            "蓝色",
+            "蓝色 A5 笔记本，线圈装",
+            "2026-11-30T08:45:00+08:00",
+            "一楼前台",
+            "扉页写 2026 计划",
+            "林岚",
+            "stored",
+            None,
+        ),
     ]
     for row in items:
         item_id, slot_id, zone, category, color, note, found_at, place, private, finder, status, reserved = row
-        db.add(FoundItem(
-            id=item_id, slot_id=slot_id, zone=zone, category=category, color=color,
-            public_note=note, found_at=found_at, found_place=place, private_feature=private,
-            finder_name=finder, status=status, reserved_for=reserved, revision=1,
-            created_at=found_at, updated_at=found_at,
-        ))
+        db.add(
+            FoundItem(
+                id=item_id,
+                slot_id=slot_id,
+                zone=zone,
+                category=category,
+                color=color,
+                public_note=note,
+                found_at=found_at,
+                found_place=place,
+                private_feature=private,
+                finder_name=finder,
+                status=status,
+                reserved_for=reserved,
+                revision=1,
+                created_at=found_at,
+                updated_at=found_at,
+            )
+        )
 
     seed_reports = [
-        ("L-001", "林岚", "138****0201", "雨伞", "黑色", "一楼前台", "2026-11-28T17:00:00+08:00", "2026-11-28T18:00:00+08:00", "伞柄有橙色小猫贴纸", "ready", "2026-11-28T18:20:00+08:00"),
-        ("L-002", "周沐", "139****0312", "保温杯", "白色", "二楼阅览区", "2026-11-29T09:00:00+08:00", "2026-11-29T10:00:00+08:00", "杯底刻 L.Y.", "open", "2026-11-29T10:30:00+08:00"),
-        ("L-003", "陈禾", "137****0418", "围巾", "红色", "阅览室", "2026-11-20T15:00:00+08:00", "2026-11-20T16:00:00+08:00", "内侧缝有 W.L.", "closed", "2026-11-20T16:10:00+08:00"),
-        ("L-004", "许知", "136****0520", "雨伞", "黑色", "一楼前台", "2026-11-28T17:00:00+08:00", "2026-11-28T18:00:00+08:00", "伞柄没有贴纸", "open", "2026-11-29T08:40:00+08:00"),
-        ("L-005", "唐宁", "135****0630", "充电器", "黑色", "二楼", "2026-11-29T17:30:00+08:00", "2026-11-29T18:30:00+08:00", "插头侧面写 2019", "open", "2026-11-29T19:00:00+08:00"),
-        ("L-006", "顾言", "134****0741", "笔记本", "蓝色", "一楼前台", "2026-11-30T08:00:00+08:00", "2026-11-30T09:00:00+08:00", "扉页写 2026 计划", "open", "2026-11-30T09:10:00+08:00"),
+        (
+            "L-001",
+            "林岚",
+            "138****0201",
+            "雨伞",
+            "黑色",
+            "一楼前台",
+            "2026-11-28T17:00:00+08:00",
+            "2026-11-28T18:00:00+08:00",
+            "伞柄有橙色小猫贴纸",
+            "ready",
+            "2026-11-28T18:20:00+08:00",
+        ),
+        (
+            "L-002",
+            "周沐",
+            "139****0312",
+            "保温杯",
+            "白色",
+            "二楼阅览区",
+            "2026-11-29T09:00:00+08:00",
+            "2026-11-29T10:00:00+08:00",
+            "杯底刻 L.Y.",
+            "open",
+            "2026-11-29T10:30:00+08:00",
+        ),
+        (
+            "L-003",
+            "陈禾",
+            "137****0418",
+            "围巾",
+            "红色",
+            "阅览室",
+            "2026-11-20T15:00:00+08:00",
+            "2026-11-20T16:00:00+08:00",
+            "内侧缝有 W.L.",
+            "closed",
+            "2026-11-20T16:10:00+08:00",
+        ),
+        (
+            "L-004",
+            "许知",
+            "136****0520",
+            "雨伞",
+            "黑色",
+            "一楼前台",
+            "2026-11-28T17:00:00+08:00",
+            "2026-11-28T18:00:00+08:00",
+            "伞柄没有贴纸",
+            "open",
+            "2026-11-29T08:40:00+08:00",
+        ),
+        (
+            "L-005",
+            "唐宁",
+            "135****0630",
+            "充电器",
+            "黑色",
+            "二楼",
+            "2026-11-29T17:30:00+08:00",
+            "2026-11-29T18:30:00+08:00",
+            "插头侧面写 2019",
+            "open",
+            "2026-11-29T19:00:00+08:00",
+        ),
+        (
+            "L-006",
+            "顾言",
+            "134****0741",
+            "笔记本",
+            "蓝色",
+            "一楼前台",
+            "2026-11-30T08:00:00+08:00",
+            "2026-11-30T09:00:00+08:00",
+            "扉页写 2026 计划",
+            "open",
+            "2026-11-30T09:10:00+08:00",
+        ),
     ]
     for report_row in seed_reports:
         (rid, name, contact, category, color, place, start, end, private, status, created) = report_row
-        db.add(LossReport(
-            id=rid, reporter_name=name, reporter_contact=contact, category=category, color=color,
-            place=place, window_start=start, window_end=end, private_feature=private,
-            status=status, revision=1, created_at=created, updated_at=created,
-        ))
+        db.add(
+            LossReport(
+                id=rid,
+                reporter_name=name,
+                reporter_contact=contact,
+                category=category,
+                color=color,
+                place=place,
+                window_start=start,
+                window_end=end,
+                private_feature=private,
+                status=status,
+                revision=1,
+                created_at=created,
+                updated_at=created,
+            )
+        )
 
     item_map = {row[0]: row for row in items}
     report_map = {row[0]: row for row in seed_reports}
     seed_candidates = [
-        ("M-001", "L-001", "F-001", "mismatch", "rejected", "伞柄没有贴纸，和报告不符", "小米", "2026-11-28T18:25:00+08:00"),
+        (
+            "M-001",
+            "L-001",
+            "F-001",
+            "mismatch",
+            "rejected",
+            "伞柄没有贴纸，和报告不符",
+            "小米",
+            "2026-11-28T18:25:00+08:00",
+        ),
         ("M-002", "L-001", "F-002", "match", "verified", "橙色小猫贴纸位置一致", "小米", "2026-11-28T18:25:00+08:00"),
         ("M-003", "L-002", "F-003", "pending", "open", "", "", ""),
         ("M-004", "L-003", "F-006", "match", "closed", "已按旧报告完成交割", "小米", "2026-11-20T16:20:00+08:00"),
@@ -257,19 +468,38 @@ def _seed_rows(db: Session) -> None:
         item = _item_dict_from_row(item_map[iid])
         report = _report_dict_from_row(report_map[rid])
         summary = public_match(item, report)
-        db.add(MatchCandidate(
-            id=cid, report_id=rid, item_id=iid, public_summary=summary,
-            private_result=private, status=status, note=note,
-            verified_by=actor, verified_at=verified_at, revision=1,
-            created_at=report_map[rid][10], updated_at=verified_at or report_map[rid][10],
-        ))
+        db.add(
+            MatchCandidate(
+                id=cid,
+                report_id=rid,
+                item_id=iid,
+                public_summary=summary,
+                private_result=private,
+                status=status,
+                note=note,
+                verified_by=actor,
+                verified_at=verified_at,
+                revision=1,
+                created_at=report_map[rid][10],
+                updated_at=verified_at or report_map[rid][10],
+            )
+        )
 
-    db.add(ClaimEvent(
-        id="CL-2026-001", receipt_no="LS-2026-001", candidate_id="M-004", item_id="F-006",
-        report_id="L-003", handover_to="陈禾", handover_by="小米",
-        handover_at="2026-11-20T16:20:00+08:00", verification_note="内侧 W.L. 与报告一致",
-        note="旧报告交割完成；该物品不可重复认领", created_at="2026-11-20T16:20:00+08:00",
-    ))
+    db.add(
+        ClaimEvent(
+            id="CL-2026-001",
+            receipt_no="LS-2026-001",
+            candidate_id="M-004",
+            item_id="F-006",
+            report_id="L-003",
+            handover_to="陈禾",
+            handover_by="小米",
+            handover_at="2026-11-20T16:20:00+08:00",
+            verification_note="内侧 W.L. 与报告一致",
+            note="旧报告交割完成；该物品不可重复认领",
+            created_at="2026-11-20T16:20:00+08:00",
+        )
+    )
     events = [
         ("item", "F-002", "reserved", "私有特征核验一致，为 L-001 预占", "小米", "2026-11-28T18:25:00+08:00"),
         ("item", "F-001", "rejected_match", "与 L-001 私有特征不符，保留在柜", "小米", "2026-11-28T18:25:00+08:00"),
@@ -277,21 +507,50 @@ def _seed_rows(db: Session) -> None:
         ("report", "L-001", "ready", "至少一项候选私有特征已核验一致", "小米", "2026-11-28T18:25:00+08:00"),
     ]
     for object_type, object_id, event, detail, actor, created in events:
-        db.add(ActivityLog(
-            object_type=object_type, object_id=object_id, event=event,
-            detail=detail, actor=actor, created_at=created,
-        ))
+        db.add(
+            ActivityLog(
+                object_type=object_type,
+                object_id=object_id,
+                event=event,
+                detail=detail,
+                actor=actor,
+                created_at=created,
+            )
+        )
 
 
 def _item_dict_from_row(row: tuple[Any, ...]) -> dict[str, Any]:
-    keys = ("id", "slot_id", "zone", "category", "color", "public_note", "found_at",
-            "found_place", "private_feature", "finder_name", "status", "reserved_for")
+    keys = (
+        "id",
+        "slot_id",
+        "zone",
+        "category",
+        "color",
+        "public_note",
+        "found_at",
+        "found_place",
+        "private_feature",
+        "finder_name",
+        "status",
+        "reserved_for",
+    )
     return dict(zip(keys, row))
 
 
 def _report_dict_from_row(row: tuple[Any, ...]) -> dict[str, Any]:
-    keys = ("id", "reporter_name", "reporter_contact", "category", "color", "place",
-            "window_start", "window_end", "private_feature", "status", "created_at")
+    keys = (
+        "id",
+        "reporter_name",
+        "reporter_contact",
+        "category",
+        "color",
+        "place",
+        "window_start",
+        "window_end",
+        "private_feature",
+        "status",
+        "created_at",
+    )
     return dict(zip(keys, row))
 
 
@@ -306,48 +565,83 @@ def reset_database() -> None:
 
 def _row_to_item(row: FoundItem) -> dict[str, Any]:
     return {
-        "id": row.id, "slot_id": row.slot_id, "zone": row.zone, "category": row.category,
-        "color": row.color, "public_note": row.public_note, "found_at": row.found_at,
-        "found_place": row.found_place, "private_feature": row.private_feature,
-        "finder_name": row.finder_name, "photo_path": row.photo_path, "status": row.status,
-        "reserved_for": row.reserved_for, "revision": row.revision,
-        "created_at": row.created_at, "updated_at": row.updated_at,
+        "id": row.id,
+        "slot_id": row.slot_id,
+        "zone": row.zone,
+        "category": row.category,
+        "color": row.color,
+        "public_note": row.public_note,
+        "found_at": row.found_at,
+        "found_place": row.found_place,
+        "private_feature": row.private_feature,
+        "finder_name": row.finder_name,
+        "photo_path": row.photo_path,
+        "status": row.status,
+        "reserved_for": row.reserved_for,
+        "revision": row.revision,
+        "created_at": row.created_at,
+        "updated_at": row.updated_at,
     }
 
 
 def _row_to_report(row: LossReport) -> dict[str, Any]:
     return {
-        "id": row.id, "reporter_name": row.reporter_name, "reporter_contact": row.reporter_contact,
-        "category": row.category, "color": row.color, "place": row.place, "public_note": row.public_note,
-        "window_start": row.window_start, "window_end": row.window_end,
-        "private_feature": row.private_feature, "status": row.status,
-        "revision": row.revision, "created_at": row.created_at, "updated_at": row.updated_at,
+        "id": row.id,
+        "reporter_name": row.reporter_name,
+        "reporter_contact": row.reporter_contact,
+        "category": row.category,
+        "color": row.color,
+        "place": row.place,
+        "public_note": row.public_note,
+        "window_start": row.window_start,
+        "window_end": row.window_end,
+        "private_feature": row.private_feature,
+        "status": row.status,
+        "revision": row.revision,
+        "created_at": row.created_at,
+        "updated_at": row.updated_at,
     }
 
 
 def _row_to_candidate(row: MatchCandidate) -> dict[str, Any]:
     return {
-        "id": row.id, "report_id": row.report_id, "item_id": row.item_id,
-        "public_summary": row.public_summary or {}, "private_result": row.private_result,
-        "status": row.status, "note": row.note, "verified_by": row.verified_by,
-        "verified_at": row.verified_at, "revision": row.revision,
-        "created_at": row.created_at, "updated_at": row.updated_at,
+        "id": row.id,
+        "report_id": row.report_id,
+        "item_id": row.item_id,
+        "public_summary": row.public_summary or {},
+        "private_result": row.private_result,
+        "status": row.status,
+        "note": row.note,
+        "verified_by": row.verified_by,
+        "verified_at": row.verified_at,
+        "revision": row.revision,
+        "created_at": row.created_at,
+        "updated_at": row.updated_at,
     }
 
 
 def _row_to_claim(row: ClaimEvent) -> dict[str, Any]:
     return {
-        "id": row.id, "receipt_no": row.receipt_no, "candidate_id": row.candidate_id,
-        "item_id": row.item_id, "report_id": row.report_id, "handover_to": row.handover_to,
-        "handover_by": row.handover_by, "handover_at": row.handover_at,
-        "verification_note": row.verification_note, "note": row.note,
+        "id": row.id,
+        "receipt_no": row.receipt_no,
+        "candidate_id": row.candidate_id,
+        "item_id": row.item_id,
+        "report_id": row.report_id,
+        "handover_to": row.handover_to,
+        "handover_by": row.handover_by,
+        "handover_at": row.handover_at,
+        "verification_note": row.verification_note,
+        "note": row.note,
         "created_at": row.created_at,
     }
 
 
 def _activity(db: Session, object_type: str, object_id: str, event: str, detail: str, actor: str) -> None:
-    db.add(ActivityLog(object_type=object_type, object_id=object_id, event=event,
-                       detail=detail, actor=actor, created_at=now_iso()))
+    db.add(
+        ActivityLog(
+            object_type=object_type, object_id=object_id, event=event, detail=detail, actor=actor, created_at=now_iso()
+        )
+    )
 
 
 def _next_id(prefix: str, db: Session, model: Any) -> str:
@@ -361,11 +655,13 @@ def _ensure_slot_available(db: Session, slot_id: str, exclude_item: str = "") ->
     slot = db.get(ShelfSlot, slot_id)
     if slot is None:
         raise DomainError(f"柜格 {slot_id} 不存在")
-    active = db.scalars(select(FoundItem).where(
-        FoundItem.slot_id == slot_id,
-        FoundItem.status.in_(("stored", "reserved")),
-        FoundItem.id != exclude_item,
-    )).first()
+    active = db.scalars(
+        select(FoundItem).where(
+            FoundItem.slot_id == slot_id,
+            FoundItem.status.in_(("stored", "reserved")),
+            FoundItem.id != exclude_item,
+        )
+    ).first()
     if active is not None:
         raise DomainError(f"柜格 {slot_id} 已被 {active.id} 占用")
     return slot
@@ -402,14 +698,21 @@ def create_item(fields: dict[str, Any], actor: str = "本机用户") -> dict[str
         slot = _ensure_slot_available(db, str(fields["slot_id"]))
         item_id = _next_id("F", db, FoundItem)
         row = FoundItem(
-            id=item_id, slot_id=slot.id, zone=slot.zone,
-            category=str(fields["category"]).strip(), color=str(fields["color"]).strip(),
+            id=item_id,
+            slot_id=slot.id,
+            zone=slot.zone,
+            category=str(fields["category"]).strip(),
+            color=str(fields["color"]).strip(),
             public_note=str(fields.get("public_note", "")).strip(),
-            found_at=str(fields["found_at"]).strip(), found_place=str(fields["found_place"]).strip(),
+            found_at=str(fields["found_at"]).strip(),
+            found_place=str(fields["found_place"]).strip(),
             private_feature=str(fields["private_feature"]).strip(),
             finder_name=str(fields.get("finder_name", "")).strip(),
             photo_path=str(fields.get("photo_path", "")).strip(),
-            status="stored", revision=1, created_at=now_iso(), updated_at=now_iso(),
+            status="stored",
+            revision=1,
+            created_at=now_iso(),
+            updated_at=now_iso(),
         )
         db.add(row)
         _activity(db, "item", item_id, "created", f"登记到 {slot.id}；公开字段：{row.category}/{row.color}", actor)
@@ -427,7 +730,8 @@ def update_item(item_id: str, fields: dict[str, Any], base_revision: int, actor:
         if str(fields.get("found_at", row.found_at)).strip():
             parse_dt(fields.get("found_at", row.found_at), "拾到时间")
         values = {
-            "slot_id": slot.id, "zone": slot.zone,
+            "slot_id": slot.id,
+            "zone": slot.zone,
             "category": str(fields.get("category", row.category)).strip(),
             "color": str(fields.get("color", row.color)).strip(),
             "public_note": str(fields.get("public_note", row.public_note)).strip(),
@@ -436,7 +740,8 @@ def update_item(item_id: str, fields: dict[str, Any], base_revision: int, actor:
             "private_feature": str(fields.get("private_feature", row.private_feature)).strip(),
             "finder_name": str(fields.get("finder_name", row.finder_name)).strip(),
             "photo_path": str(fields.get("photo_path", row.photo_path)).strip(),
-            "revision": row.revision + 1, "updated_at": now_iso(),
+            "revision": row.revision + 1,
+            "updated_at": now_iso(),
         }
         if not values["private_feature"]:
             raise DomainError("私有特征不能为空；它用于交割核验")
@@ -444,7 +749,9 @@ def update_item(item_id: str, fields: dict[str, Any], base_revision: int, actor:
         result = db.execute(stmt)
         if getattr(result, "rowcount", 0) != 1:
             raise RevisionConflict("物品已被修改，请刷新后重试")
-        _activity(db, "item", item_id, "updated", f"工作人员更新了物品信息，版本 {base_revision} → {base_revision + 1}", actor)
+        _activity(
+            db, "item", item_id, "updated", f"工作人员更新了物品信息，版本 {base_revision} → {base_revision + 1}", actor
+        )
     return get_item(item_id)  # type: ignore[return-value]
 
 
@@ -472,14 +779,20 @@ def create_report(fields: dict[str, Any], actor: str = "本机用户") -> dict[s
     with SessionLocal.begin() as db:
         report_id = _next_id("L", db, LossReport)
         report = LossReport(
-            id=report_id, reporter_name=str(fields["reporter_name"]).strip(),
+            id=report_id,
+            reporter_name=str(fields["reporter_name"]).strip(),
             reporter_contact=str(fields.get("reporter_contact", "")).strip(),
-            category=str(fields["category"]).strip(), color=str(fields["color"]).strip(),
-            place=str(fields["place"]).strip(), public_note=str(fields.get("public_note", "")).strip(),
+            category=str(fields["category"]).strip(),
+            color=str(fields["color"]).strip(),
+            place=str(fields["place"]).strip(),
+            public_note=str(fields.get("public_note", "")).strip(),
             window_start=start.isoformat(timespec="minutes"),
             window_end=end.isoformat(timespec="minutes"),
             private_feature=str(fields["private_feature"]).strip(),
-            status="open", revision=1, created_at=now_iso(), updated_at=now_iso(),
+            status="open",
+            revision=1,
+            created_at=now_iso(),
+            updated_at=now_iso(),
         )
         db.add(report)
         db.flush()
@@ -492,17 +805,27 @@ def create_report(fields: dict[str, Any], actor: str = "本机用户") -> dict[s
             if not summary["eligible"]:
                 continue
             candidate_id = _next_id("M", db, MatchCandidate)
-            db.add(MatchCandidate(
-                id=candidate_id, report_id=report_id, item_id=item.id, public_summary=summary,
-                private_result="pending", status="open", revision=1,
-                created_at=now_iso(), updated_at=now_iso(),
-            ))
+            db.add(
+                MatchCandidate(
+                    id=candidate_id,
+                    report_id=report_id,
+                    item_id=item.id,
+                    public_summary=summary,
+                    private_result="pending",
+                    status="open",
+                    revision=1,
+                    created_at=now_iso(),
+                    updated_at=now_iso(),
+                )
+            )
             count += 1
         _activity(db, "report", report_id, "created", f"建立失物报告，生成 {count} 个公开候选", actor)
     return get_report(report_id)  # type: ignore[return-value]
 
 
-def update_report(report_id: str, fields: dict[str, Any], base_revision: int, actor: str = "本机用户") -> dict[str, Any]:
+def update_report(
+    report_id: str, fields: dict[str, Any], base_revision: int, actor: str = "本机用户"
+) -> dict[str, Any]:
     with SessionLocal.begin() as db:
         row = db.get(LossReport, report_id)
         if row is None:
@@ -523,11 +846,12 @@ def update_report(report_id: str, fields: dict[str, Any], base_revision: int, ac
             "window_start": start.isoformat(timespec="minutes"),
             "window_end": end.isoformat(timespec="minutes"),
             "private_feature": str(fields.get("private_feature", row.private_feature)).strip(),
-            "revision": row.revision + 1, "updated_at": now_iso(),
+            "revision": row.revision + 1,
+            "updated_at": now_iso(),
         }
-        result = db.execute(update(LossReport).where(
-            LossReport.id == report_id, LossReport.revision == base_revision
-        ).values(**values))
+        result = db.execute(
+            update(LossReport).where(LossReport.id == report_id, LossReport.revision == base_revision).values(**values)
+        )
         if getattr(result, "rowcount", 0) != 1:
             raise RevisionConflict("报告已被修改，请刷新后重试")
         _activity(db, "report", report_id, "updated", f"报告更新，版本 {base_revision} → {base_revision + 1}", actor)
@@ -536,8 +860,11 @@ def update_report(report_id: str, fields: dict[str, Any], base_revision: int, ac
 
 def list_candidates(report_id: str) -> list[dict[str, Any]]:
     with SessionLocal() as db:
-        rows = db.scalars(select(MatchCandidate).where(MatchCandidate.report_id == report_id)
-                          .order_by(MatchCandidate.created_at, MatchCandidate.id)).all()
+        rows = db.scalars(
+            select(MatchCandidate)
+            .where(MatchCandidate.report_id == report_id)
+            .order_by(MatchCandidate.created_at, MatchCandidate.id)
+        ).all()
         out = []
         for row in rows:
             item = db.get(FoundItem, row.item_id)
@@ -575,20 +902,26 @@ def refresh_candidates(report_id: str, actor: str = "本机用户") -> int:
             summary = public_match(_row_to_item(item), report_dict)
             if not summary["eligible"]:
                 continue
-            db.add(MatchCandidate(
-                id=_next_id("M", db, MatchCandidate), report_id=report_id, item_id=item.id,
-                public_summary=summary, private_result="pending", status="open",
-                revision=1, created_at=now_iso(), updated_at=now_iso(),
-            ))
+            db.add(
+                MatchCandidate(
+                    id=_next_id("M", db, MatchCandidate),
+                    report_id=report_id,
+                    item_id=item.id,
+                    public_summary=summary,
+                    private_result="pending",
+                    status="open",
+                    revision=1,
+                    created_at=now_iso(),
+                    updated_at=now_iso(),
+                )
+            )
             added += 1
         if added:
             _activity(db, "report", report_id, "refreshed", f"补充 {added} 个公开候选", actor)
     return added
 
 
-def verify_candidate(
-    candidate_id: str, result: str, note: str, actor: str, base_revision: int
-) -> dict[str, Any]:
+def verify_candidate(candidate_id: str, result: str, note: str, actor: str, base_revision: int) -> dict[str, Any]:
     if result not in ("match", "mismatch"):
         raise DomainError("核验结论只能是 match 或 mismatch")
     with SessionLocal.begin() as db:
@@ -612,10 +945,14 @@ def verify_candidate(
         verified_at = now_iso()
         if result == "match":
             new_item_status = "reserved"
-            new_item_revision = item.revision if item.status == "reserved" and item.reserved_for == report.id else item.revision + 1
+            new_item_revision = (
+                item.revision if item.status == "reserved" and item.reserved_for == report.id else item.revision + 1
+            )
             item_values = {
-                "status": new_item_status, "reserved_for": report.id,
-                "revision": new_item_revision, "updated_at": verified_at,
+                "status": new_item_status,
+                "reserved_for": report.id,
+                "revision": new_item_revision,
+                "updated_at": verified_at,
             }
             db.execute(update(FoundItem).where(FoundItem.id == item.id).values(**item_values))
             report_status = "ready"
@@ -623,28 +960,49 @@ def verify_candidate(
         else:
             report_status = "open"
             if item.status == "reserved" and item.reserved_for == report.id:
-                other = db.scalars(select(MatchCandidate).where(
-                    MatchCandidate.report_id == report.id,
-                    MatchCandidate.id != candidate.id,
-                    MatchCandidate.status == "verified",
-                )).first()
+                other = db.scalars(
+                    select(MatchCandidate).where(
+                        MatchCandidate.report_id == report.id,
+                        MatchCandidate.id != candidate.id,
+                        MatchCandidate.status == "verified",
+                    )
+                ).first()
                 if other is None:
-                    db.execute(update(FoundItem).where(FoundItem.id == item.id).values(
-                        status="stored", reserved_for=None, revision=item.revision + 1, updated_at=verified_at,
-                    ))
+                    db.execute(
+                        update(FoundItem)
+                        .where(FoundItem.id == item.id)
+                        .values(
+                            status="stored",
+                            reserved_for=None,
+                            revision=item.revision + 1,
+                            updated_at=verified_at,
+                        )
+                    )
             detail = f"候选 {candidate.id} 私有特征不符，已排除"
-        candidate_result = db.execute(update(MatchCandidate).where(
-            MatchCandidate.id == candidate_id, MatchCandidate.revision == base_revision
-        ).values(
-            private_result=result, status="verified" if result == "match" else "rejected",
-            note=note.strip(), verified_by=actor, verified_at=verified_at,
-            revision=base_revision + 1, updated_at=verified_at,
-        ))
+        candidate_result = db.execute(
+            update(MatchCandidate)
+            .where(MatchCandidate.id == candidate_id, MatchCandidate.revision == base_revision)
+            .values(
+                private_result=result,
+                status="verified" if result == "match" else "rejected",
+                note=note.strip(),
+                verified_by=actor,
+                verified_at=verified_at,
+                revision=base_revision + 1,
+                updated_at=verified_at,
+            )
+        )
         if getattr(candidate_result, "rowcount", 0) != 1:
             raise RevisionConflict("候选已被修改，请刷新后重试")
-        db.execute(update(LossReport).where(LossReport.id == report.id).values(
-            status=report_status, revision=report.revision + 1, updated_at=verified_at,
-        ))
+        db.execute(
+            update(LossReport)
+            .where(LossReport.id == report.id)
+            .values(
+                status=report_status,
+                revision=report.revision + 1,
+                updated_at=verified_at,
+            )
+        )
         _activity(db, "candidate", candidate_id, result, detail, actor)
         _activity(db, "report", report.id, "verified", detail, actor)
     return get_candidate(candidate_id)  # type: ignore[return-value]
@@ -659,9 +1017,7 @@ def _next_receipt(db: Session) -> str:
     return f"LS-2026-{uuid4().hex[:6].upper()}"
 
 
-def handover(
-    candidate_id: str, handover_to: str, handover_by: str, note: str, base_revision: int
-) -> dict[str, Any]:
+def handover(candidate_id: str, handover_to: str, handover_by: str, note: str, base_revision: int) -> dict[str, Any]:
     if not handover_to.strip() or not handover_by.strip():
         raise DomainError("交割对象和经办人都不能为空")
     with SessionLocal.begin() as db:
@@ -688,26 +1044,57 @@ def handover(
         claim_id = _next_id("CL", db, ClaimEvent)
         receipt_no = _next_receipt(db)
         claim = ClaimEvent(
-            id=claim_id, receipt_no=receipt_no, candidate_id=candidate.id, item_id=item.id,
-            report_id=report.id, handover_to=handover_to.strip(), handover_by=handover_by.strip(),
-            handover_at=handover_at, verification_note=candidate.note, note=note.strip(),
+            id=claim_id,
+            receipt_no=receipt_no,
+            candidate_id=candidate.id,
+            item_id=item.id,
+            report_id=report.id,
+            handover_to=handover_to.strip(),
+            handover_by=handover_by.strip(),
+            handover_at=handover_at,
+            verification_note=candidate.note,
+            note=note.strip(),
             created_at=handover_at,
         )
         db.add(claim)
-        db.execute(update(FoundItem).where(FoundItem.id == item.id).values(
-            status="returned", reserved_for=None, revision=item.revision + 1, updated_at=handover_at,
-        ))
-        db.execute(update(MatchCandidate).where(MatchCandidate.id == candidate.id).values(
-            status="claimed", revision=candidate.revision + 1, updated_at=handover_at,
-        ))
+        db.execute(
+            update(FoundItem)
+            .where(FoundItem.id == item.id)
+            .values(
+                status="returned",
+                reserved_for=None,
+                revision=item.revision + 1,
+                updated_at=handover_at,
+            )
+        )
+        db.execute(
+            update(MatchCandidate)
+            .where(MatchCandidate.id == candidate.id)
+            .values(
+                status="claimed",
+                revision=candidate.revision + 1,
+                updated_at=handover_at,
+            )
+        )
         # 同一报告的其余候选必须关闭，旧页面不能再次认领。
-        db.execute(update(MatchCandidate).where(
-            MatchCandidate.report_id == report.id, MatchCandidate.id != candidate.id,
-            MatchCandidate.status.in_(("open", "verified")),
-        ).values(status="closed", updated_at=handover_at))
-        db.execute(update(LossReport).where(LossReport.id == report.id).values(
-            status="closed", revision=report.revision + 1, updated_at=handover_at,
-        ))
+        db.execute(
+            update(MatchCandidate)
+            .where(
+                MatchCandidate.report_id == report.id,
+                MatchCandidate.id != candidate.id,
+                MatchCandidate.status.in_(("open", "verified")),
+            )
+            .values(status="closed", updated_at=handover_at)
+        )
+        db.execute(
+            update(LossReport)
+            .where(LossReport.id == report.id)
+            .values(
+                status="closed",
+                revision=report.revision + 1,
+                updated_at=handover_at,
+            )
+        )
         _activity(db, "claim", claim_id, "returned", f"{item.id} 交割给 {handover_to}；{receipt_no}", handover_by)
         _activity(db, "item", item.id, "returned", f"交割单 {receipt_no}；经办 {handover_by}", handover_by)
     return get_claim(claim_id)  # type: ignore[return-value]
@@ -735,11 +1122,15 @@ def get_claim(claim_id: str) -> dict[str, Any] | None:
 
 def activity_for(object_type: str, object_id: str) -> list[dict[str, Any]]:
     with SessionLocal() as db:
-        rows = db.scalars(select(ActivityLog).where(
-            ActivityLog.object_type == object_type, ActivityLog.object_id == object_id
-        ).order_by(ActivityLog.created_at.desc(), ActivityLog.id.desc())).all()
-        return [{"id": row.id, "event": row.event, "detail": row.detail, "actor": row.actor,
-                 "created_at": row.created_at} for row in rows]
+        rows = db.scalars(
+            select(ActivityLog)
+            .where(ActivityLog.object_type == object_type, ActivityLog.object_id == object_id)
+            .order_by(ActivityLog.created_at.desc(), ActivityLog.id.desc())
+        ).all()
+        return [
+            {"id": row.id, "event": row.event, "detail": row.detail, "actor": row.actor, "created_at": row.created_at}
+            for row in rows
+        ]
 
 
 def workbench_data() -> dict[str, Any]:
@@ -775,7 +1166,9 @@ def workbench_data() -> dict[str, Any]:
             "reports_open": len([r for r in reports if r["status"] == "open"]),
             "reports_ready": len([r for r in reports if r["status"] == "ready"]),
             "reports_closed": len([r for r in reports if r["status"] == "closed"]),
-            "pending_candidates": sum(len([c for c in list_candidates(r["id"]) if c["status"] == "open"]) for r in reports),
+            "pending_candidates": sum(
+                len([c for c in list_candidates(r["id"]) if c["status"] == "open"]) for r in reports
+            ),
             "slots": len(slots),
         },
     }
@@ -785,12 +1178,20 @@ def health() -> dict[str, Any]:
     with SessionLocal() as db:
         return {
             "status": "ok",
-            "version": "0.1.3",
+            "version": "0.1.4",
             "items": db.scalar(select(func.count()).select_from(FoundItem)) or 0,
             "reports": db.scalar(select(func.count()).select_from(LossReport)) or 0,
             "candidates": db.scalar(select(func.count()).select_from(MatchCandidate)) or 0,
             "claims": db.scalar(select(func.count()).select_from(ClaimEvent)) or 0,
         }
+
+
+class ReviewConflict(RevisionConflict):
+    """复核备忘录已被其他会话保存；带上当前版本回填。"""
+
+    def __init__(self, current: int) -> None:
+        super().__init__(f"复核备忘录已被修改，当前版本为 {current}")
+        self.current = current
 
 
 class SqlStore:
@@ -806,21 +1207,44 @@ class SqlStore:
             row = db.get(Record, record_id)
             if row is None:
                 return None
-            return {"id": row.id, "kind": row.kind, "status": row.status, "fields": row.fields,
-                    "result": row.result, "created_at": row.created_at.isoformat()}
+            return {
+                "id": row.id,
+                "kind": row.kind,
+                "status": row.status,
+                "fields": row.fields,
+                "result": row.result,
+                "created_at": row.created_at.isoformat(),
+            }
 
     def list(self, kind: str, limit: int = 20) -> list[dict[str, Any]]:
         with SessionLocal() as db:
-            rows = db.scalars(select(Record).where(Record.kind == kind)
-                              .order_by(Record.created_at.desc()).limit(limit)).all()
-            return [{"id": r.id, "status": r.status, "summary": r.result.get("summary", ""),
-                     "created_at": r.created_at.isoformat()} for r in rows]
+            rows = db.scalars(
+                select(Record).where(Record.kind == kind).order_by(Record.created_at.desc()).limit(limit)
+            ).all()
+            return [
+                {
+                    "id": r.id,
+                    "status": r.status,
+                    "summary": r.result.get("summary", ""),
+                    "created_at": r.created_at.isoformat(),
+                }
+                for r in rows
+            ]
 
     def save_draft(self, text: str, fields: dict[str, Any], proposal: dict[str, Any], model_label: str = "") -> str:
         with SessionLocal.begin() as db:
             draft_id = _next_id("D", db, AssistantDraft)
-            db.add(AssistantDraft(id=draft_id, text=text, fields=fields, proposal=proposal,
-                                  model_label=model_label, status="draft", created_at=now_iso()))
+            db.add(
+                AssistantDraft(
+                    id=draft_id,
+                    text=text,
+                    fields=fields,
+                    proposal=proposal,
+                    model_label=model_label,
+                    status="draft",
+                    created_at=now_iso(),
+                )
+            )
         return draft_id
 
     def get_draft(self, draft_id: str) -> dict[str, Any] | None:
@@ -828,8 +1252,14 @@ class SqlStore:
             row = db.get(AssistantDraft, draft_id)
             if row is None:
                 return None
-            return {"id": row.id, "text": row.text, "fields": row.fields, "proposal": row.proposal,
-                    "model_label": row.model_label, "created_at": row.created_at}
+            return {
+                "id": row.id,
+                "text": row.text,
+                "fields": row.fields,
+                "proposal": row.proposal,
+                "model_label": row.model_label,
+                "created_at": row.created_at,
+            }
 
     def save_photo(self, item_id: str, content: bytes, suffix: str) -> str:
         PHOTO_DIR.mkdir(parents=True, exist_ok=True)
@@ -837,14 +1267,86 @@ class SqlStore:
         target.write_bytes(content)
         return f"photos/{target.name}"
 
+    def save_review(self, result: dict[str, Any]) -> str:
+        review_id = result.get("review_id") or _next_id("RV", SessionLocal(), Record)
+        result["review_id"] = review_id
+        result["revision"] = 1
+        fields = {"source_report_id": result.get("source_report_id", "")}
+        with SessionLocal.begin() as db:
+            db.add(Record(id=review_id, kind="lost-review", status="ok", fields=fields, result=result))
+        return review_id
+
+    def get_review(self, review_id: str) -> dict[str, Any] | None:
+        with SessionLocal() as db:
+            row = db.get(Record, review_id)
+            if row is None or row.kind != "lost-review":
+                return None
+            result = dict(row.result or {})
+            result["revision"] = int(result.get("revision", 1))
+            return {
+                "id": row.id,
+                "fields": row.fields,
+                "result": result,
+                "revision": result["revision"],
+                "created_at": row.created_at.isoformat(),
+            }
+
+    def update_review(self, review_id: str, expected_revision: int, memo_body: str, edited_at: str) -> dict[str, Any]:
+        with SessionLocal.begin() as db:
+            row = db.get(Record, review_id)
+            if row is None or row.kind != "lost-review":
+                raise NotFound("复核记录不存在")
+            result = dict(row.result or {})
+            current = int(result.get("revision", 1))
+            if int(expected_revision) != current:
+                raise ReviewConflict(current)
+            memo = dict(result.get("memo") or {})
+            memo["body"] = memo_body
+            memo["edited_at"] = edited_at
+            result["memo"] = memo
+            result["revision"] = current + 1
+            row.result = result
+            row.updated_at = datetime.now(timezone.utc)
+            return {"id": row.id, "result": result, "revision": result["revision"]}
+
 
 store = SqlStore()
 
 __all__ = [
-    "ActivityLog", "AssistantDraft", "Base", "ClaimEvent", "DB_PATH", "FoundItem", "LossReport",
-    "MatchCandidate", "Record", "ShelfSlot", "SqlStore", "activity_for", "create_item",
-    "create_report", "engine", "get_candidate", "get_claim", "get_item", "get_report",
-    "handover", "health", "init_db", "list_candidates", "list_claims", "list_items", "list_reports",
-    "list_slots", "now_iso", "refresh_candidates", "reset_database", "seed_database", "store",
-    "update_item", "update_report", "verify_candidate", "workbench_data",
+    "ActivityLog",
+    "AssistantDraft",
+    "Base",
+    "ClaimEvent",
+    "DB_PATH",
+    "FoundItem",
+    "LossReport",
+    "MatchCandidate",
+    "Record",
+    "ShelfSlot",
+    "SqlStore",
+    "activity_for",
+    "create_item",
+    "create_report",
+    "engine",
+    "get_candidate",
+    "get_claim",
+    "get_item",
+    "get_report",
+    "handover",
+    "health",
+    "init_db",
+    "list_candidates",
+    "list_claims",
+    "list_items",
+    "list_reports",
+    "list_slots",
+    "now_iso",
+    "refresh_candidates",
+    "reset_database",
+    "seed_database",
+    "store",
+    "update_item",
+    "update_report",
+    "verify_candidate",
+    "workbench_data",
 ]

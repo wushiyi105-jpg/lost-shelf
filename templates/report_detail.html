@@ -8,7 +8,7 @@
     <h1>{{ detail.report.reporter_name }} 在找 {{ detail.report.category }} · {{ detail.report.color }}。</h1>
     <p class="deck">{{ detail.report.place }} · {{ detail.report.window_start|short_dt }} — {{ detail.report.window_end|short_dt }}。公开候选 {{ detail.candidates|length }} 个，私有核验后才能交割。</p>
     {% if detail.report.public_note %}<p class="fine">公开补充：{{ detail.report.public_note }}</p>{% endif %}
-    <div class="cta-row"><a class="btn" href="/app/reports/{{ detail.report.id }}/matches">打开匹配与私有核验</a><form method="post" action="/app/reports/{{ detail.report.id }}/refresh" style="display:inline"><button class="btn ghost" type="submit">重新找公开候选</button></form></div>
+    <div class="cta-row"><a class="btn" href="/app/reports/{{ detail.report.id }}/matches">打开匹配与私有核验</a><a class="btn ghost" href="/app/reports/{{ detail.report.id }}/review">AI 匹配复核</a><form method="post" action="/app/reports/{{ detail.report.id }}/refresh" style="display:inline"><button class="btn ghost" type="submit">重新找公开候选</button></form></div>
   </section>
   <div class="detail-grid">
     <section class="panel">

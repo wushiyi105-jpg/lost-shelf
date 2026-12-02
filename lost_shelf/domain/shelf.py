@@ -3,6 +3,7 @@
 本模块不导入数据库、Web 或模型 SDK。所有输入都是已经规范化过的字典，
 因此可以在 CLI、Web 和测试里复用同一套判断。
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -183,12 +184,14 @@ def build_match_view(
     for candidate in candidates:
         item = candidate.get("item") or {}
         verdict = private_verdict(item, report)
-        rows.append({
-            "candidate": candidate,
-            "item": item,
-            "shared": (candidate.get("public_summary") or {}).get("shared", []),
-            "private_result": candidate.get("private_result") or verdict,
-        })
+        rows.append(
+            {
+                "candidate": candidate,
+                "item": item,
+                "shared": (candidate.get("public_summary") or {}).get("shared", []),
+                "private_result": candidate.get("private_result") or verdict,
+            }
+        )
     verified = [row for row in rows if row["candidate"].get("status") == "verified"]
     pending = [row for row in rows if row["candidate"].get("status") == "open"]
     return {
@@ -223,15 +226,17 @@ def candidate_rows(report: dict[str, Any], candidates: Iterable[dict[str, Any]])
     rows = []
     for candidate in candidates:
         item = candidate.get("item") or {}
-        rows.append([
-            report.get("id", ""),
-            candidate.get("id", ""),
-            item.get("id", ""),
-            item.get("slot_id", ""),
-            ", ".join((candidate.get("public_summary") or {}).get("shared", [])),
-            STATUS_LABELS.get(str(candidate.get("private_result")), str(candidate.get("private_result"))),
-            STATUS_LABELS.get(str(candidate.get("status")), str(candidate.get("status"))),
-        ])
+        rows.append(
+            [
+                report.get("id", ""),
+                candidate.get("id", ""),
+                item.get("id", ""),
+                item.get("slot_id", ""),
+                ", ".join((candidate.get("public_summary") or {}).get("shared", [])),
+                STATUS_LABELS.get(str(candidate.get("private_result")), str(candidate.get("private_result"))),
+                STATUS_LABELS.get(str(candidate.get("status")), str(candidate.get("status"))),
+            ]
+        )
     return rows
 
 

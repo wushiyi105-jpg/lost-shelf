@@ -1,4 +1,5 @@
 """CLI 入口：python -m lost_shelf web / demo / seed / export / doctor。"""
+
 from __future__ import annotations
 
 import json

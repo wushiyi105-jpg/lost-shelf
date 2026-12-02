@@ -44,16 +44,27 @@ def test_detail_matches_private_panel_and_claims(client):
 
 
 def test_full_verify_and_handover_flow_closes_item_and_report(client):
-    response = client.post("/app/candidates/M-002/verify", data={
-        "base_revision": "1", "result": "match", "note": "橙色小猫贴纸位置一致",
-    })
+    response = client.post(
+        "/app/candidates/M-002/verify",
+        data={
+            "base_revision": "1",
+            "result": "match",
+            "note": "橙色小猫贴纸位置一致",
+        },
+    )
     assert response.status_code == 303, response.text
     candidate = client.get("/app/reports/L-001/matches")
     assert "记录交割" in candidate.text
 
-    response = client.post("/app/candidates/M-002/handover", data={
-        "base_revision": "2", "handover_to": "林岚", "handover_by": "小米", "note": "本人领取",
-    })
+    response = client.post(
+        "/app/candidates/M-002/handover",
+        data={
+            "base_revision": "2",
+            "handover_to": "林岚",
+            "handover_by": "小米",
+            "note": "本人领取",
+        },
+    )
     assert response.status_code == 303, response.text
     claim_url = response.headers["location"]
     assert claim_url.startswith("/app/claims/")
@@ -62,39 +73,69 @@ def test_full_verify_and_handover_flow_closes_item_and_report(client):
     assert item_detail("F-002")["status"] == "returned"
     assert report_detail("L-001")["report"]["status"] == "closed"
 
-    again = client.post("/app/candidates/M-002/handover", data={
-        "base_revision": "2", "handover_to": "林岚", "handover_by": "小米", "note": "",
-    })
+    again = client.post(
+        "/app/candidates/M-002/handover",
+        data={
+            "base_revision": "2",
+            "handover_to": "林岚",
+            "handover_by": "小米",
+            "note": "",
+        },
+    )
     assert again.status_code == 409
 
 
 def test_item_create_and_stale_update_returns_409(client):
-    response = client.post("/app/items", data={
-        "slot_id": "B-03", "category": "雨伞", "color": "藏青", "public_note": "藏青长柄伞",
-        "found_at": "2026-12-01T09:00:00+08:00", "found_place": "二楼走廊",
-        "private_feature": "伞尖有白色划痕", "finder_name": "前台",
-    })
+    response = client.post(
+        "/app/items",
+        data={
+            "slot_id": "B-03",
+            "category": "雨伞",
+            "color": "藏青",
+            "public_note": "藏青长柄伞",
+            "found_at": "2026-12-01T09:00:00+08:00",
+            "found_place": "二楼走廊",
+            "private_feature": "伞尖有白色划痕",
+            "finder_name": "前台",
+        },
+    )
     assert response.status_code == 303, response.text
     item_url = response.headers["location"]
     item_id = item_url.rsplit("/", 1)[-1]
     assert client.get(item_url).status_code == 200
 
-    stale = client.post(f"/app/items/{item_id}", data={
-        "slot_id": "B-03", "category": "雨伞", "color": "藏青", "public_note": "藏青长柄伞",
-        "found_at": "2026-12-01T09:00:00+08:00", "found_place": "二楼走廊",
-        "private_feature": "伞尖有白色划痕", "finder_name": "前台", "base_revision": "0",
-    })
+    stale = client.post(
+        f"/app/items/{item_id}",
+        data={
+            "slot_id": "B-03",
+            "category": "雨伞",
+            "color": "藏青",
+            "public_note": "藏青长柄伞",
+            "found_at": "2026-12-01T09:00:00+08:00",
+            "found_place": "二楼走廊",
+            "private_feature": "伞尖有白色划痕",
+            "finder_name": "前台",
+            "base_revision": "0",
+        },
+    )
     assert stale.status_code == 409
     assert "已经被另一次操作改过" in stale.text
 
 
 def test_report_create_generates_public_candidates(client):
-    response = client.post("/app/reports", data={
-        "reporter_name": "罗总", "reporter_contact": "138****0201",
-        "category": "钥匙", "color": "银色", "place": "阅览室入口",
-        "window_start": "2026-11-27T15:30:00+08:00", "window_end": "2026-11-27T16:30:00+08:00",
-        "private_feature": "绿色小鱼挂件",
-    })
+    response = client.post(
+        "/app/reports",
+        data={
+            "reporter_name": "罗总",
+            "reporter_contact": "138****0201",
+            "category": "钥匙",
+            "color": "银色",
+            "place": "阅览室入口",
+            "window_start": "2026-11-27T15:30:00+08:00",
+            "window_end": "2026-11-27T16:30:00+08:00",
+            "private_feature": "绿色小鱼挂件",
+        },
+    )
     assert response.status_code == 303, response.text
     report_id = response.headers["location"].rsplit("/", 1)[-1]
     detail = report_detail(report_id)

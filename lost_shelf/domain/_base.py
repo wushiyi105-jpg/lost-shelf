@@ -1,4 +1,5 @@
 """领域公共工具：CSV 读取、表格/清单段落、CSV 产物。无 Web 依赖。"""
+
 from __future__ import annotations
 
 import csv
@@ -39,13 +40,26 @@ def list_section(heading: str, items: list[str]) -> dict[str, Any]:
     return {"heading": heading, "type": "list", "items": items}
 
 
-def finish(status: str, title: str, summary: str, metrics: list[dict[str, Any]],
-           sections: list[dict[str, Any]], csv_name: str, header: list[str],
-           data: list[list[Any]]) -> dict[str, Any]:
+def finish(
+    status: str,
+    title: str,
+    summary: str,
+    metrics: list[dict[str, Any]],
+    sections: list[dict[str, Any]],
+    csv_name: str,
+    header: list[str],
+    data: list[list[Any]],
+) -> dict[str, Any]:
     out = io.StringIO()
     writer = csv.writer(out)
     writer.writerow(header)
     writer.writerows(data)
-    return {"status": status, "title": title, "summary": summary, "metrics": metrics,
-            "sections": sections, "artifact": {"name": csv_name, "content": out.getvalue()},
-            "raw": {"rows": data}}
+    return {
+        "status": status,
+        "title": title,
+        "summary": summary,
+        "metrics": metrics,
+        "sections": sections,
+        "artifact": {"name": csv_name, "content": out.getvalue()},
+        "raw": {"rows": data},
+    }

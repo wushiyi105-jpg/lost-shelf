@@ -30,11 +30,7 @@ def test_old_records_database_is_stamped_then_upgraded_without_losing_legacy_row
 
     env = os.environ.copy()
     env["LOST_SHELF_DB"] = str(old_db)
-    code = (
-        "from lost_shelf.adapters.db import init_db, health;"
-        "init_db(seed=True);"
-        "print(health())"
-    )
+    code = "from lost_shelf.adapters.db import init_db, health;init_db(seed=True);print(health())"
     result = subprocess.run([sys.executable, "-c", code], cwd=ROOT, env=env, text=True, capture_output=True)
     assert result.returncode == 0, result.stderr
     assert "'items': 8" in result.stdout

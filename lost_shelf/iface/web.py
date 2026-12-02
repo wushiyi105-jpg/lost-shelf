@@ -1,8 +1,10 @@
 """FastAPI + Jinja 页面装配：失物柜工作台、公开货架和交割记录。"""
+
 from __future__ import annotations
 
 import csv
 import io
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from lost_shelf.adapters import db as repo
 from lost_shelf.adapters.model_api import OpenAICompatibleClient
+from lost_shelf.app.ai_review import ReviewError, review_markdown, run_review
 from lost_shelf.app.assistant import generate_draft, prepare_public_text
 from lost_shelf.app.service import (
     build_exports,
@@ -60,7 +63,9 @@ def actor_name() -> str:
 
 def _render_error(request: Request, message: str, status_code: int, back_url: str = "/app") -> HTMLResponse:
     return TEMPLATES.TemplateResponse(
-        request, "error.html", {"message": message, "back_url": back_url, "status_code": status_code},
+        request,
+        "error.html",
+        {"message": message, "back_url": back_url, "status_code": status_code},
         status_code=status_code,
     )
 
@@ -71,7 +76,10 @@ def _not_found(request: Request, message: str = "没有找到这条记录") -> H
 
 def _conflict(request: Request, message: str, back_url: str = "/app") -> HTMLResponse:
     return TEMPLATES.TemplateResponse(
-        request, "409.html", {"message": message, "back_url": back_url}, status_code=409,
+        request,
+        "409.html",
+        {"message": message, "back_url": back_url},
+        status_code=409,
     )
 
 
@@ -149,14 +157,34 @@ def item_list(request: Request, q: str = "", zone: str = "", status: str = ""):
     if status:
         items = [item for item in items if item["status"] == status]
     if query:
-        items = [item for item in items if query in " ".join([
-            item["id"], item["slot_id"], item["category"], item["color"], item["public_note"], item["found_place"],
-        ]).lower()]
+        items = [
+            item
+            for item in items
+            if query
+            in " ".join(
+                [
+                    item["id"],
+                    item["slot_id"],
+                    item["category"],
+                    item["color"],
+                    item["public_note"],
+                    item["found_place"],
+                ]
+            ).lower()
+        ]
     slots = repo.list_slots()
     zones = sorted({slot["zone"] for slot in slots})
-    return TEMPLATES.TemplateResponse(request, "items.html", {
-        "items": items, "zones": zones, "q": q, "zone": zone, "status": status,
-    })
+    return TEMPLATES.TemplateResponse(
+        request,
+        "items.html",
+        {
+            "items": items,
+            "zones": zones,
+            "q": q,
+            "zone": zone,
+            "status": status,
+        },
+    )
 
 
 @app.get("/app/items/new", response_class=HTMLResponse)
@@ -165,9 +193,16 @@ def item_new(request: Request, slot: str = ""):
     values: dict[str, Any] = {}
     if slot and any(row["id"] == slot for row in slots):
         values["slot_id"] = slot
-    return TEMPLATES.TemplateResponse(request, "item_form.html", {
-        "item": None, "slots": slots, "values": values, "error": "",
-    })
+    return TEMPLATES.TemplateResponse(
+        request,
+        "item_form.html",
+        {
+            "item": None,
+            "slots": slots,
+            "values": values,
+            "error": "",
+        },
+    )
 
 
 @app.post("/app/items")
@@ -183,11 +218,18 @@ async def item_create(
     finder_name: str = Form(""),
     photo: UploadFile | None = File(None),
 ):
-    fields = _item_fields({
-        "slot_id": slot_id, "category": category, "color": color, "public_note": public_note,
-        "found_at": found_at, "found_place": found_place, "private_feature": private_feature,
-        "finder_name": finder_name,
-    })
+    fields = _item_fields(
+        {
+            "slot_id": slot_id,
+            "category": category,
+            "color": color,
+            "public_note": public_note,
+            "found_at": found_at,
+            "found_place": found_place,
+            "private_feature": private_feature,
+            "finder_name": finder_name,
+        }
+    )
     try:
         content, suffix = await _photo_bytes(photo)
         item = repo.create_item(fields, actor_name())
@@ -196,9 +238,17 @@ async def item_create(
             repo.update_item(item["id"], {**item, "photo_path": path}, item["revision"], actor_name())
         return RedirectResponse(f"/app/items/{item['id']}", status_code=303)
     except DomainError as exc:
-        return TEMPLATES.TemplateResponse(request, "item_form.html", {
-            "item": None, "slots": repo.list_slots(), "values": fields, "error": str(exc),
-        }, status_code=400)
+        return TEMPLATES.TemplateResponse(
+            request,
+            "item_form.html",
+            {
+                "item": None,
+                "slots": repo.list_slots(),
+                "values": fields,
+                "error": str(exc),
+            },
+            status_code=400,
+        )
 
 
 @app.get("/app/items/{item_id}", response_class=HTMLResponse)
@@ -207,7 +257,9 @@ def item_show(request: Request, item_id: str):
         item = item_detail(item_id)
     except DomainError:
         return _not_found(request, "物品不存在")
-    return TEMPLATES.TemplateResponse(request, "item_detail.html", {"item": item, "slots": repo.list_slots(), "error": ""})
+    return TEMPLATES.TemplateResponse(
+        request, "item_detail.html", {"item": item, "slots": repo.list_slots(), "error": ""}
+    )
 
 
 @app.get("/app/items/{item_id}/edit", response_class=HTMLResponse)
@@ -216,9 +268,16 @@ def item_edit(request: Request, item_id: str):
         item = item_detail(item_id)
     except DomainError:
         return _not_found(request, "物品不存在")
-    return TEMPLATES.TemplateResponse(request, "item_form.html", {
-        "item": item, "slots": repo.list_slots(), "values": item, "error": "",
-    })
+    return TEMPLATES.TemplateResponse(
+        request,
+        "item_form.html",
+        {
+            "item": item,
+            "slots": repo.list_slots(),
+            "values": item,
+            "error": "",
+        },
+    )
 
 
 @app.post("/app/items/{item_id}")
@@ -236,11 +295,18 @@ async def item_update(
     base_revision: int = Form(1),
     photo: UploadFile | None = File(None),
 ):
-    fields = _item_fields({
-        "slot_id": slot_id, "category": category, "color": color, "public_note": public_note,
-        "found_at": found_at, "found_place": found_place, "private_feature": private_feature,
-        "finder_name": finder_name,
-    })
+    fields = _item_fields(
+        {
+            "slot_id": slot_id,
+            "category": category,
+            "color": color,
+            "public_note": public_note,
+            "found_at": found_at,
+            "found_place": found_place,
+            "private_feature": private_feature,
+            "finder_name": finder_name,
+        }
+    )
     try:
         content, suffix = await _photo_bytes(photo)
         current = repo.get_item(item_id)
@@ -256,9 +322,17 @@ async def item_update(
         return _conflict(request, str(exc), f"/app/items/{item_id}/edit")
     except DomainError as exc:
         item = repo.get_item(item_id) or {"id": item_id, "revision": base_revision}
-        return TEMPLATES.TemplateResponse(request, "item_form.html", {
-            "item": item, "slots": repo.list_slots(), "values": fields, "error": str(exc),
-        }, status_code=400)
+        return TEMPLATES.TemplateResponse(
+            request,
+            "item_form.html",
+            {
+                "item": item,
+                "slots": repo.list_slots(),
+                "values": fields,
+                "error": str(exc),
+            },
+            status_code=400,
+        )
 
 
 @app.get("/app/items/{item_id}/photo")
@@ -277,11 +351,14 @@ def report_list(request: Request):
     reports = []
     for report in repo.list_reports():
         candidates = repo.list_candidates(report["id"])
-        reports.append({
-            **report, "status_label": STATUS_LABELS.get(report["status"], report["status"]),
-            "candidate_count": len(candidates),
-            "pending_count": len([c for c in candidates if c["status"] == "open"]),
-        })
+        reports.append(
+            {
+                **report,
+                "status_label": STATUS_LABELS.get(report["status"], report["status"]),
+                "candidate_count": len(candidates),
+                "pending_count": len([c for c in candidates if c["status"] == "open"]),
+            }
+        )
     return TEMPLATES.TemplateResponse(request, "reports.html", {"reports": reports})
 
 
@@ -295,9 +372,15 @@ def report_new(request: Request):
         if draft:
             values = draft["fields"]
             proposal = draft["proposal"]
-    return TEMPLATES.TemplateResponse(request, "report_form.html", {
-        "values": values, "proposal": proposal, "error": "",
-    })
+    return TEMPLATES.TemplateResponse(
+        request,
+        "report_form.html",
+        {
+            "values": values,
+            "proposal": proposal,
+            "error": "",
+        },
+    )
 
 
 @app.post("/app/reports")
@@ -313,18 +396,33 @@ def report_create(
     window_end: str = Form(""),
     private_feature: str = Form(""),
 ):
-    fields = _report_fields({
-        "reporter_name": reporter_name, "reporter_contact": reporter_contact, "category": category,
-        "color": color, "place": place, "public_note": public_note, "window_start": window_start,
-        "window_end": window_end, "private_feature": private_feature,
-    })
+    fields = _report_fields(
+        {
+            "reporter_name": reporter_name,
+            "reporter_contact": reporter_contact,
+            "category": category,
+            "color": color,
+            "place": place,
+            "public_note": public_note,
+            "window_start": window_start,
+            "window_end": window_end,
+            "private_feature": private_feature,
+        }
+    )
     try:
         report = repo.create_report(fields, actor_name())
         return RedirectResponse(f"/app/reports/{report['id']}", status_code=303)
     except DomainError as exc:
-        return TEMPLATES.TemplateResponse(request, "report_form.html", {
-            "values": fields, "proposal": None, "error": str(exc),
-        }, status_code=400)
+        return TEMPLATES.TemplateResponse(
+            request,
+            "report_form.html",
+            {
+                "values": fields,
+                "proposal": None,
+                "error": str(exc),
+            },
+            status_code=400,
+        )
 
 
 @app.get("/app/reports/{report_id}", response_class=HTMLResponse)
@@ -387,10 +485,17 @@ def handover_form(request: Request, candidate_id: str):
         return _not_found(request, "候选不存在")
     item, report = candidate.get("item") or {}, candidate.get("report") or {}
     reason = handover_block_reason(item, report, candidate)
-    return TEMPLATES.TemplateResponse(request, "handover.html", {
-        "candidate": candidate, "item": item, "report": report, "block_reason": reason,
-        "error": "",
-    })
+    return TEMPLATES.TemplateResponse(
+        request,
+        "handover.html",
+        {
+            "candidate": candidate,
+            "item": item,
+            "report": report,
+            "block_reason": reason,
+            "error": "",
+        },
+    )
 
 
 @app.post("/app/candidates/{candidate_id}/handover")
@@ -438,8 +543,11 @@ def claim_markdown(claim_id: str):
     except DomainError:
         return PlainTextResponse("交割记录不存在", status_code=404)
     body = "\n".join([f"# 失物交割单 {claim['receipt_no']}", ""] + claim["lines"] + [""])
-    return PlainTextResponse(body, media_type="text/markdown; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{claim["receipt_no"]}.md"'})
+    return PlainTextResponse(
+        body,
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{claim["receipt_no"]}.md"'},
+    )
 
 
 @app.get("/app/exports", response_class=HTMLResponse)
@@ -452,29 +560,37 @@ def exports_page(request: Request):
 @app.get("/app/exports/unclaimed.csv")
 def export_unclaimed():
     result = build_exports(EXPORT_DIR)
-    return FileResponse(Path(result["out_dir"]) / "unclaimed.csv", media_type="text/csv; charset=utf-8",
-                        filename="lost-shelf-unclaimed.csv")
+    return FileResponse(
+        Path(result["out_dir"]) / "unclaimed.csv",
+        media_type="text/csv; charset=utf-8",
+        filename="lost-shelf-unclaimed.csv",
+    )
 
 
 @app.get("/app/exports/matches.csv")
 def export_matches():
     result = build_exports(EXPORT_DIR)
-    return FileResponse(Path(result["out_dir"]) / "matches.csv", media_type="text/csv; charset=utf-8",
-                        filename="lost-shelf-matches.csv")
+    return FileResponse(
+        Path(result["out_dir"]) / "matches.csv", media_type="text/csv; charset=utf-8", filename="lost-shelf-matches.csv"
+    )
 
 
 @app.get("/app/exports/handovers.csv")
 def export_handovers():
     result = build_exports(EXPORT_DIR)
-    return FileResponse(Path(result["out_dir"]) / "handovers.csv", media_type="text/csv; charset=utf-8",
-                        filename="lost-shelf-handovers.csv")
+    return FileResponse(
+        Path(result["out_dir"]) / "handovers.csv",
+        media_type="text/csv; charset=utf-8",
+        filename="lost-shelf-handovers.csv",
+    )
 
 
 @app.get("/app/exports/check.json")
 def export_check():
     result = build_exports(EXPORT_DIR)
-    return FileResponse(Path(result["out_dir"]) / "check.json", media_type="application/json",
-                        filename="lost-shelf-check.json")
+    return FileResponse(
+        Path(result["out_dir"]) / "check.json", media_type="application/json", filename="lost-shelf-check.json"
+    )
 
 
 @app.get("/app/exports/packet.zip")
@@ -495,16 +611,20 @@ def _assistant_page(
     draft_id: str = "",
     error: str = "",
 ) -> HTMLResponse:
-    return TEMPLATES.TemplateResponse(request, "assistant.html", {
-        "ai": ai,
-        "text": text,
-        "private_feature": private_feature,
-        "contact": contact,
-        "preview": preview,
-        "proposal": proposal,
-        "draft_id": draft_id,
-        "error": error,
-    })
+    return TEMPLATES.TemplateResponse(
+        request,
+        "assistant.html",
+        {
+            "ai": ai,
+            "text": text,
+            "private_feature": private_feature,
+            "contact": contact,
+            "preview": preview,
+            "proposal": proposal,
+            "draft_id": draft_id,
+            "error": error,
+        },
+    )
 
 
 @app.get("/app/assistant", response_class=HTMLResponse)
@@ -526,7 +646,10 @@ def _save_draft(text: str) -> dict[str, Any]:
 def build_model_client(config: dict[str, str]) -> ModelClient:
     """独立出来便于测试替换；运行时只连用户自己配置的 OpenAI 兼容端点。"""
     return OpenAICompatibleClient(
-        config["base_url"], config["model"], config["api_key"], ROOT / "prompts" / f"{SLUG}_extract.md",
+        config["base_url"],
+        config["model"],
+        config["api_key"],
+        ROOT / "prompts" / f"{SLUG}_extract.md",
     )
 
 
@@ -541,8 +664,13 @@ def assistant_preview(
     preview = prepare_public_text(text, private_feature, contact)
     error = "" if preview["public_text"] else "公开描述为空；请填写可公开的类别、颜色、地点或时间。"
     return _assistant_page(
-        request, ai=ai, text=text, private_feature=private_feature, contact=contact,
-        preview=preview, error=error,
+        request,
+        ai=ai,
+        text=text,
+        private_feature=private_feature,
+        contact=contact,
+        preview=preview,
+        error=error,
     )
 
 
@@ -558,30 +686,178 @@ def assistant_run(
     preview = prepare_public_text(public_text, private_feature, contact)
     if confirm != "yes":
         return _assistant_page(
-            request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
-            preview=preview, error="请先核对公开内容并勾选确认，再发送给模型。",
+            request,
+            ai=ai,
+            text=public_text,
+            private_feature=private_feature,
+            contact=contact,
+            preview=preview,
+            error="请先核对公开内容并勾选确认，再发送给模型。",
         )
     if not preview["public_text"]:
         return _assistant_page(
-            request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
-            preview=preview, error="公开描述为空；请填写可公开的类别、颜色、地点或时间。",
+            request,
+            ai=ai,
+            text=public_text,
+            private_feature=private_feature,
+            contact=contact,
+            preview=preview,
+            error="公开描述为空；请填写可公开的类别、颜色、地点或时间。",
         )
     try:
         draft = _save_draft(preview["public_text"])
     except SettingsError as exc:
         return _assistant_page(
-            request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
-            preview=preview, error=str(exc),
+            request,
+            ai=ai,
+            text=public_text,
+            private_feature=private_feature,
+            contact=contact,
+            preview=preview,
+            error=str(exc),
         )
     except ModelError as exc:
         return _assistant_page(
-            request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
-            preview=preview, error=exc.message,
+            request,
+            ai=ai,
+            text=public_text,
+            private_feature=private_feature,
+            contact=contact,
+            preview=preview,
+            error=exc.message,
         )
     return _assistant_page(
-        request, ai=ai, text=public_text, private_feature=private_feature, contact=contact,
-        preview=preview, proposal=draft, draft_id=draft["draft_id"],
+        request,
+        ai=ai,
+        text=public_text,
+        private_feature=private_feature,
+        contact=contact,
+        preview=preview,
+        proposal=draft,
+        draft_id=draft["draft_id"],
     )
+
+
+def _review_page(
+    request: Request,
+    *,
+    review: dict[str, Any] | None = None,
+    report: dict[str, Any] | None = None,
+    detail: dict[str, Any] | None = None,
+    ai: dict[str, Any] | None = None,
+    error: str = "",
+    memo_body: str = "",
+    conflict: dict[str, Any] | None = None,
+    saved: bool = False,
+    status_code: int = 200,
+):
+    return TEMPLATES.TemplateResponse(
+        request,
+        "ai_review.html",
+        {
+            "ai": ai or settings_store.ai_view(),
+            "review": review,
+            "report": report,
+            "detail": detail,
+            "error": error,
+            "memo_body": memo_body,
+            "conflict": conflict,
+            "saved": saved,
+        },
+        status_code=status_code,
+    )
+
+
+def _load_review(review_id: str) -> dict[str, Any]:
+    record = repo.store.get_review(review_id)
+    if record is None:
+        raise NotFound("复核记录不存在")
+    return record
+
+
+@app.get("/app/reports/{report_id}/review", response_class=HTMLResponse)
+def review_consent(request: Request, report_id: str):
+    try:
+        detail = report_detail(report_id)
+    except DomainError:
+        return _not_found(request, "失物报告不存在")
+    return _review_page(request, report=detail["report"], detail=detail)
+
+
+@app.post("/app/reports/{report_id}/review", response_class=HTMLResponse)
+def review_run(request: Request, report_id: str, confirm: str = Form("")):
+    ai = settings_store.ai_view()
+    try:
+        detail = report_detail(report_id)
+    except DomainError:
+        return _not_found(request, "失物报告不存在")
+    if confirm != "yes":
+        return _review_page(
+            request, report=detail["report"], detail=detail, ai=ai, error="请先核对发送范围并勾选确认，再发送给模型。"
+        )
+    config = settings_store.ai_config()
+    if config is None:
+        return _review_page(
+            request, report=detail["report"], detail=detail, ai=ai, error="尚未保存完整的 Base URL、模型名和 Key。"
+        )
+    client = build_model_client(config)
+    try:
+        result = run_review(detail, client, config["model"])
+    except ModelError as exc:
+        return _review_page(request, report=detail["report"], detail=detail, ai=ai, error=exc.message)
+    except ReviewError as exc:
+        return _review_page(request, report=detail["report"], detail=detail, ai=ai, error=str(exc))
+    review_id = repo.store.save_review(result)
+    return RedirectResponse(f"/app/reviews/{review_id}", status_code=303)
+
+
+@app.get("/app/reviews/{review_id}.md")
+def review_export_md(request: Request, review_id: str):
+    try:
+        record = _load_review(review_id)
+    except NotFound:
+        return _not_found(request, "复核记录不存在")
+    return PlainTextResponse(review_markdown(record), media_type="text/markdown; charset=utf-8")
+
+
+@app.get("/app/reviews/{review_id}", response_class=HTMLResponse)
+def review_result(request: Request, review_id: str, saved: int = 0):
+    try:
+        record = _load_review(review_id)
+    except NotFound:
+        return _not_found(request, "复核记录不存在")
+    return _review_page(request, review=record, saved=bool(saved))
+
+
+@app.post("/app/reviews/{review_id}/memo", response_class=HTMLResponse)
+def review_save_memo(
+    request: Request,
+    review_id: str,
+    memo_body: str = Form(""),
+    revision: int = Form(0),
+):
+    try:
+        record = _load_review(review_id)
+    except NotFound:
+        return _not_found(request, "复核记录不存在")
+    body = memo_body.strip()
+    if not body:
+        return _review_page(request, review=record, error="备忘录正文为空，未保存。", memo_body=body)
+    try:
+        repo.store.update_review(review_id, revision, body, datetime.now(timezone.utc).isoformat())
+    except RevisionConflict as exc:
+        current = getattr(exc, "current", revision)
+        fresh = repo.store.get_review(review_id)
+        return _review_page(
+            request,
+            review=fresh,
+            error="复核备忘录已被其他会话保存，请核对后以当前版本为准。",
+            memo_body=body,
+            conflict={"current": current, "submitted": revision},
+            status_code=409,
+        )
+    fresh = repo.store.get_review(review_id)
+    return _review_page(request, review=fresh, saved=True)
 
 
 @app.get("/app/me", response_class=HTMLResponse)
@@ -591,9 +867,15 @@ def me(request: Request):
 
 @app.get("/app/settings")
 def settings_page(request: Request, saved: int = 0):
-    return TEMPLATES.TemplateResponse(request, "settings.html", {
-        "settings": load_settings(), "ai": settings_store.ai_view(), "saved": saved,
-    })
+    return TEMPLATES.TemplateResponse(
+        request,
+        "settings.html",
+        {
+            "settings": load_settings(),
+            "ai": settings_store.ai_view(),
+            "saved": saved,
+        },
+    )
 
 
 @app.post("/app/settings")
@@ -604,9 +886,15 @@ def save_profile(display_name: str = Form("本机用户"), unit: str = Form("件
 
 @app.get("/app/settings/ai")
 def ai_settings_page(request: Request, saved: int = 0):
-    return TEMPLATES.TemplateResponse(request, "settings_ai.html", {
-        "ai": settings_store.ai_view(), "error": "", "saved": bool(saved),
-    })
+    return TEMPLATES.TemplateResponse(
+        request,
+        "settings_ai.html",
+        {
+            "ai": settings_store.ai_view(),
+            "error": "",
+            "saved": bool(saved),
+        },
+    )
 
 
 @app.post("/app/settings/ai")
@@ -619,18 +907,30 @@ def save_ai(base_url: str = Form(""), model: str = Form(""), api_key: str = Form
 def test_ai(request: Request):
     config = settings_store.ai_config()
     if config is None:
-        return TEMPLATES.TemplateResponse(request, "settings_ai.html", {
-            "ai": settings_store.ai_view(), "error": "先保存 Base URL、模型名和 Key，再测试", "saved": False,
-        })
+        return TEMPLATES.TemplateResponse(
+            request,
+            "settings_ai.html",
+            {
+                "ai": settings_store.ai_view(),
+                "error": "先保存 Base URL、模型名和 Key，再测试",
+                "saved": False,
+            },
+        )
     try:
         client = build_model_client(config)
         client.test_connection()
     except (ModelError, SettingsError) as exc:
         message = exc.message if isinstance(exc, ModelError) else str(exc)
         settings_store.mark_test(False, message)
-        return TEMPLATES.TemplateResponse(request, "settings_ai.html", {
-            "ai": settings_store.ai_view(), "error": message, "saved": False,
-        })
+        return TEMPLATES.TemplateResponse(
+            request,
+            "settings_ai.html",
+            {
+                "ai": settings_store.ai_view(),
+                "error": message,
+                "saved": False,
+            },
+        )
     settings_store.mark_test(True)
     return RedirectResponse("/app/settings/ai?saved=1", status_code=303)
 
@@ -653,9 +953,15 @@ def health():
 
 @app.get("/legacy", response_class=HTMLResponse)
 def legacy_page(request: Request):
-    return TEMPLATES.TemplateResponse(request, "legacy.html", {
-        "values": {}, "records": repo.store.list("lost-shelf", 10), "error": "",
-    })
+    return TEMPLATES.TemplateResponse(
+        request,
+        "legacy.html",
+        {
+            "values": {},
+            "records": repo.store.list("lost-shelf", 10),
+            "error": "",
+        },
+    )
 
 
 @app.get("/app/run")
@@ -671,9 +977,16 @@ async def legacy_run(request: Request):
         data = execute(fields)
         repo.store.save("lost-shelf", data["status"], data["fields"], data["result"], data["id"])
     except DomainError as exc:
-        return TEMPLATES.TemplateResponse(request, "legacy.html", {
-            "values": fields, "records": repo.store.list("lost-shelf", 10), "error": str(exc),
-        }, status_code=400)
+        return TEMPLATES.TemplateResponse(
+            request,
+            "legacy.html",
+            {
+                "values": fields,
+                "records": repo.store.list("lost-shelf", 10),
+                "error": str(exc),
+            },
+            status_code=400,
+        )
     return RedirectResponse(f"/legacy/records/{data['id']}", status_code=303)
 
 
@@ -689,8 +1002,11 @@ def legacy_csv(record_id: str):
         writer.writeheader()
         writer.writerows([{"label": m["label"], "value": m["value"]} for m in rec["result"].get("metrics", [])])
         content = out.getvalue()
-    return PlainTextResponse(content, media_type="text/csv; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{record_id}.csv"'})
+    return PlainTextResponse(
+        content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{record_id}.csv"'},
+    )
 
 
 @app.get("/legacy/records/{record_id}.md", response_class=PlainTextResponse)
@@ -698,8 +1014,11 @@ def legacy_md(record_id: str):
     rec = repo.store.get(record_id)
     if rec is None:
         return PlainTextResponse("记录不存在", status_code=404)
-    return PlainTextResponse(_markdown(rec), media_type="text/markdown; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{record_id}.md"'})
+    return PlainTextResponse(
+        _markdown(rec),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{record_id}.md"'},
+    )
 
 
 @app.get("/legacy/records/{record_id}", response_class=HTMLResponse)

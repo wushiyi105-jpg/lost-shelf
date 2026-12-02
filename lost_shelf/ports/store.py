@@ -1,4 +1,5 @@
 """存储契约：Web、CLI 和测试都只依赖这组方法。"""
+
 from __future__ import annotations
 
 from typing import Any, Protocol

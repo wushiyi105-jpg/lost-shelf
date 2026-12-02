@@ -1,4 +1,5 @@
 """AI 字段草稿：模型只提出候选，保存仍走原校验与正式提交。"""
+
 from __future__ import annotations
 
 import re
@@ -83,7 +84,9 @@ def prepare_public_text(text: str, private_feature: str = "", contact: str = "")
     }
 
 
-def generate_draft(text: str, client: ModelClient, product_fields: list[dict[str, Any]], model_label: str = "") -> dict[str, Any]:
+def generate_draft(
+    text: str, client: ModelClient, product_fields: list[dict[str, Any]], model_label: str = ""
+) -> dict[str, Any]:
     public_text, _ = sanitize_public_text(text)
     if not public_text.strip():
         raise ModelError("empty_public", "公开描述为空；请填写可公开的类别、颜色、地点或时间")
@@ -100,13 +103,15 @@ def generate_draft(text: str, client: ModelClient, product_fields: list[dict[str
             continue
         value = str(raw)[:2000]
         fields[name] = value
-        proposals.append({
-            "field": name,
-            "label": str(spec.get("label", name)),
-            "value": value,
-            "status": "待确认",
-            "source": model_label or "模型输出",
-        })
+        proposals.append(
+            {
+                "field": name,
+                "label": str(spec.get("label", name)),
+                "value": value,
+                "status": "待确认",
+                "source": model_label or "模型输出",
+            }
+        )
     for item in extraction.missing:
         text_item = _missing_text(item)
         if text_item and text_item not in missing:
