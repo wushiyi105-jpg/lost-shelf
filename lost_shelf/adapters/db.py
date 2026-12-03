@@ -1179,7 +1179,7 @@ def health() -> dict[str, Any]:
     with SessionLocal() as db:
         return {
             "status": "ok",
-            "version": "0.1.6",
+            "version": "0.1.7",
             "items": db.scalar(select(func.count()).select_from(FoundItem)) or 0,
             "reports": db.scalar(select(func.count()).select_from(LossReport)) or 0,
             "candidates": db.scalar(select(func.count()).select_from(MatchCandidate)) or 0,
@@ -1200,6 +1200,8 @@ class SqlStore:
 
     def save(self, kind: str, status: str, fields: dict[str, Any], result: dict[str, Any], record_id: str) -> str:
         with SessionLocal.begin() as db:
+            if db.get(Record, record_id) is not None:
+                return record_id
             db.add(Record(id=record_id, kind=kind, status=status, fields=fields, result=result))
         return record_id
 
@@ -1274,6 +1276,8 @@ class SqlStore:
         result["revision"] = 1
         fields = {"source_report_id": result.get("source_report_id", "")}
         with SessionLocal.begin() as db:
+            if db.get(Record, review_id) is not None:
+                return review_id
             db.add(Record(id=review_id, kind="lost-review", status="ok", fields=fields, result=result))
         return review_id
 

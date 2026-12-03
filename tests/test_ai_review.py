@@ -12,6 +12,11 @@ from lost_shelf.iface import web
 from lost_shelf.iface.settings_store import SettingsStore
 
 
+def _fp() -> str:
+    from lost_shelf.iface import web
+    return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
+
+
 class FakeReviewModel:
     """按上下文驱动规划；不触网，返回符合约定的判断/解释/备忘录。"""
 
@@ -113,7 +118,7 @@ def test_web_review_flow_save_conflict_recover_and_export(tmp_path, monkeypatch)
     assert consent.status_code == 200
     assert "开始 AI 复核" in consent.text
 
-    launched = client.post("/app/reports/L-004/review", data={"confirm": "yes"})
+    launched = client.post("/app/reports/L-004/review", data={"confirm": "yes", "config_fingerprint": _fp()})
     assert launched.status_code == 303, launched.text
     review_id = launched.headers["location"].rsplit("/", 1)[-1]
 

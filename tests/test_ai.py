@@ -7,6 +7,11 @@ from lost_shelf.iface.settings_store import SettingsStore
 from lost_shelf.ports.model_client import ModelError
 
 
+def _fp() -> str:
+    from lost_shelf.iface import web
+    return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
+
+
 class FakeModel:
     def __init__(self, fields):
         self.fields = fields
@@ -67,7 +72,7 @@ def test_model_failure_keeps_text_and_writes_no_draft(tmp_path, monkeypatch):
     preview = client.post("/app/assistant/preview", data={"text": text})
     assert preview.status_code == 200
     assert text in preview.text
-    response = client.post("/app/assistant", data={"public_text": text, "confirm": "yes"})
+    response = client.post("/app/assistant", data={"public_text": text, "confirm": "yes", "config_fingerprint": _fp()})
     assert response.status_code == 200
     assert text in response.text
     assert "模型请求超过 20 秒" in response.text
@@ -81,7 +86,7 @@ def test_unconfigured_assistant_does_not_pretend_to_use_ai(tmp_path, monkeypatch
     text = "没有模型也不能假装成功"
     preview = client.post("/app/assistant/preview", data={"text": text})
     assert preview.status_code == 200
-    response = client.post("/app/assistant", data={"public_text": text, "confirm": "yes"})
+    response = client.post("/app/assistant", data={"public_text": text, "confirm": "yes", "config_fingerprint": _fp()})
     assert response.status_code == 200
     assert "尚未保存完整的 Base URL" in response.text
     assert text in response.text
@@ -131,7 +136,7 @@ def test_preview_withholds_private_contact_and_confirmed_payload_is_public_only(
             "public_text": text,
             "private_feature": "伞柄有橙色小猫贴纸",
             "contact": "13800138000",
-            "confirm": "yes",
+            "confirm": "yes", "config_fingerprint": _fp(),
         },
     )
     assert confirmed.status_code == 200
@@ -201,7 +206,7 @@ def test_draft_applies_to_report_form_and_can_be_saved(tmp_path, monkeypatch):
     text = "11 月 28 日下午五点多，一楼前台落下一把黑色折叠伞"
     preview = client.post("/app/assistant/preview", data={"text": text})
     assert preview.status_code == 200
-    response = client.post("/app/assistant", data={"public_text": text, "confirm": "yes"})
+    response = client.post("/app/assistant", data={"public_text": text, "confirm": "yes", "config_fingerprint": _fp()})
     assert response.status_code == 200
     assert "待确认" in response.text
     match = re.search(r"/app/reports/new\?draft=([A-Za-z0-9_-]+)", response.text)

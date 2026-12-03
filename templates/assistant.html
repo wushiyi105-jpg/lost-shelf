@@ -28,7 +28,7 @@
           <input type="hidden" name="public_text" value="{{ preview.public_text }}">
           <input type="hidden" name="private_feature" value="{{ preview.private_feature }}">
           <input type="hidden" name="contact" value="{{ preview.contact }}">
-          <label class="checkline"><input type="checkbox" name="confirm" value="yes" required><span>我已核对，以上公开文本可以发送给模型</span></label>
+          <label class="checkline"><input type="hidden" name="config_fingerprint" value="{{ config_fingerprint() }}"><input type="checkbox" name="confirm" value="yes" required><span>我已核对，以上公开文本可以发送给模型</span></label>
           <div class="actionline"><button class="btn" type="submit">确认并提取公开字段</button></div>
         </form>
       </div>
