@@ -1179,7 +1179,7 @@ def health() -> dict[str, Any]:
     with SessionLocal() as db:
         return {
             "status": "ok",
-            "version": "0.1.8",
+            "version": "0.1.9",
             "items": db.scalar(select(func.count()).select_from(FoundItem)) or 0,
             "reports": db.scalar(select(func.count()).select_from(LossReport)) or 0,
             "candidates": db.scalar(select(func.count()).select_from(MatchCandidate)) or 0,
