@@ -160,3 +160,60 @@ def test_same_planner_changes_action_when_observation_changes():
     assert pending_tools[:2] == ["report_context", "pending_candidates"]
     assert clean_tools[:2] == ["report_context", "finish"]
     assert pending_tools != clean_tools
+
+
+class FeedbackModel(FakeReviewModel):
+    """同一报告里按上一步工具的真实返回或错误改选动作。"""
+
+    def plan_trace(self, context, history):
+        last = history[-1]
+        if last["tool"] == "report_context":
+            return {"action": "pending_candidates", "args": {}, "reason": "先读待处理候选"}
+        if last["tool"] == "pending_candidates":
+            if last.get("error"):
+                return {"action": "handover_basis", "args": {}, "reason": "候选清单读取失败，改看交割依据"}
+            pending = last.get("result", {}).get("pending") or []
+            if pending:
+                return {
+                    "action": "candidate_context",
+                    "args": {"candidate_id": pending[0]["candidate_id"]},
+                    "reason": "读到待处理候选，核对第一个",
+                }
+            return {"action": "handover_basis", "args": {}, "reason": "工具返回无待处理候选，改看交割依据"}
+        return {"action": "finish", "args": {}, "reason": "资料足够"}
+
+
+def test_same_planner_branches_on_controlled_tool_result(monkeypatch):
+    import lost_shelf.app.ai_review as review_mod
+
+    detail = report_detail("L-004")
+    real = review_mod.execute_tool
+    mode = {"value": "dirty"}
+
+    def controlled(name, args, context):
+        if name == "pending_candidates":
+            if mode["value"] == "error":
+                raise review_mod.ReviewError("候选清单暂时不可读")
+            if mode["value"] == "clean":
+                return {"pending": [], "count": 0, "summary": "没有待处理候选。"}
+        return real(name, args, context)
+
+    monkeypatch.setattr(review_mod, "execute_tool", controlled)
+    model = FeedbackModel()
+
+    dirty = run_review(detail, model, "fake-model")
+    assert dirty["tool_trace"][1]["tool"] == "pending_candidates"
+    assert dirty["tool_trace"][2]["tool"] == "candidate_context"
+    assert (
+        dirty["tool_trace"][2]["args"]["candidate_id"] == dirty["tool_trace"][1]["result"]["pending"][0]["candidate_id"]
+    )
+
+    mode["value"] = "clean"
+    clean = run_review(detail, model, "fake-model")
+    assert clean["tool_trace"][1]["result"]["count"] == 0
+    assert clean["tool_trace"][2]["tool"] == "handover_basis"
+
+    mode["value"] = "error"
+    failed = run_review(detail, model, "fake-model")
+    assert "不可读" in failed["tool_trace"][1]["error"]
+    assert failed["tool_trace"][2]["tool"] == "handover_basis"
