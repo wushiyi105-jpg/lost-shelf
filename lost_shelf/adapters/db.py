@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from alembic import command
@@ -22,6 +22,7 @@ from sqlalchemy import (
     select,
     update,
 )
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from lost_shelf.domain._base import DomainError, NotFound, RevisionConflict
@@ -1178,7 +1179,7 @@ def health() -> dict[str, Any]:
     with SessionLocal() as db:
         return {
             "status": "ok",
-            "version": "0.1.4",
+            "version": "0.1.5",
             "items": db.scalar(select(func.count()).select_from(FoundItem)) or 0,
             "reports": db.scalar(select(func.count()).select_from(LossReport)) or 0,
             "candidates": db.scalar(select(func.count()).select_from(MatchCandidate)) or 0,
@@ -1305,9 +1306,20 @@ class SqlStore:
             memo["edited_at"] = edited_at
             result["memo"] = memo
             result["revision"] = current + 1
-            row.result = result
-            row.updated_at = datetime.now(timezone.utc)
-            return {"id": row.id, "result": result, "revision": result["revision"]}
+            changed = cast(CursorResult[Any], db.execute(
+                update(Record)
+                .where(
+                    Record.id == review_id,
+                    Record.kind == "lost-review",
+                    Record.result["revision"].as_integer() == current,
+                )
+                .values(result=result, updated_at=datetime.now(timezone.utc))
+            ))
+            if changed.rowcount != 1:
+                fresh = db.get(Record, review_id)
+                latest = int(dict(fresh.result or {}).get("revision", 1)) if fresh is not None else current
+                raise ReviewConflict(latest)
+            return {"id": review_id, "result": result, "revision": current + 1}
 
 
 store = SqlStore()
