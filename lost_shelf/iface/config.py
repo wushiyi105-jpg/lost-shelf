@@ -4,7 +4,7 @@ from typing import Any
 
 PRODUCT: dict[str, Any] = {
     "name": "Lost Shelf",
-    "version": "0.1.9",
+    "version": "0.1.10",
     "scope": "local",
     "slug": "lost-shelf",
     "kind": "lost-shelf",

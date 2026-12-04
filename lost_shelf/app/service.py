@@ -202,7 +202,7 @@ def build_exports(out_dir: Path) -> dict[str, Any]:
     counts = repo.health()
     check = {
         "product": "lost-shelf",
-        "version": "0.1.9",
+        "version": "0.1.10",
         "as_of": EXPORT_AS_OF,
         "counts": counts,
         "source_hashes": source_hashes,

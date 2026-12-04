@@ -16,7 +16,7 @@ from lost_shelf.iface.config import PRODUCT
 
 
 def test_product_points_at_lost_shelf_v014():
-    assert PRODUCT["version"] == "0.1.9"
+    assert PRODUCT["version"] == "0.1.10"
     assert PRODUCT["layout"] == "lockers"
     assert "private_feature" not in {field["name"] for field in PRODUCT["fields"]}
 
