@@ -6,10 +6,12 @@ import threading
 
 import pytest
 
-from lost_shelf.adapters.db import Record, SessionLocal
+from lost_shelf.adapters.db import Base, Record, SessionLocal, engine
 from lost_shelf.app import review_task
 
 CONFIG = {"base_url": "https://api.example.com/v1", "model": "fake-model", "api_key": "sk-test"}
+
+Base.metadata.create_all(engine)
 
 
 def _checkpoint(_state, _version):
